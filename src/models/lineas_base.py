@@ -39,7 +39,7 @@ class BusquedaLiteral(ClassifierMixin, BaseEstimator):
         self.classes_ = np.array(sorted(set(etiquetas)))
         self._indice = {c: i for i, c in enumerate(self.classes_)}
         self._fragmentos = defaultdict(list)
-        for fragmento, etiqueta in zip(fragmentos, etiquetas):
+        for fragmento, etiqueta in zip(fragmentos, etiquetas, strict=True):
             self._fragmentos[etiqueta].append(set(normalizar_y_tokenizar(fragmento)))
         return self
 
@@ -49,7 +49,8 @@ class BusquedaLiteral(ClassifierMixin, BaseEstimator):
         if not palabras:
             return puntajes
         for etiqueta, conjuntos in self._fragmentos.items():
-            puntajes[self._indice[etiqueta]] = max(len(palabras & f) for f in conjuntos) / len(palabras)
+            mejor = max(len(palabras & f) for f in conjuntos)
+            puntajes[self._indice[etiqueta]] = mejor / len(palabras)
         return puntajes
 
     def predict_proba(self, textos) -> np.ndarray:

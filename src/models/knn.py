@@ -50,7 +50,9 @@ def crear_knn(k: int = 5, pesos: str = "distance", ngramas: tuple[int, int] = (1
         ("tfidf", crear_vectorizador(ngramas)),
         # brute: con distancia coseno sobre vectores dispersos es la única opción
         # exacta, y con un catálogo de miles de fragmentos es rápida.
-        ("knn", KNeighborsClassifier(n_neighbors=k, weights=pesos, metric="cosine", algorithm="brute")),
+        ("knn", KNeighborsClassifier(
+            n_neighbors=k, weights=pesos, metric="cosine", algorithm="brute"
+        )),
     ])
 
 
@@ -95,9 +97,9 @@ def top_k(modelo: Pipeline, textos, k: int = 5) -> list[list[tuple[str, float]]]
     etiqueta_de = knn._y
 
     resultado = []
-    for fila, dist, idx in zip(probabilidades, distancias, indices):
+    for fila, dist, idx in zip(probabilidades, distancias, indices, strict=True):
         mas_cercana = np.full(len(clases), np.inf)
-        for d, i in zip(dist, idx):
+        for d, i in zip(dist, idx, strict=True):
             c = etiqueta_de[i]
             mas_cercana[c] = min(mas_cercana[c], d)
         # lexsort ordena por la última clave primero: probabilidad desc, distancia asc.

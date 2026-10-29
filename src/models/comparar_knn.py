@@ -15,9 +15,9 @@ from pathlib import Path
 
 from sklearn.model_selection import train_test_split
 
-from src.models.datos_ejemplo import cargar_fragmentos, separar_etiqueta
 from src.models import knn as modelo_knn
 from src.models import lineas_base
+from src.models.datos_ejemplo import cargar_fragmentos, separar_etiqueta
 from src.models.knn import SEMILLA, buscar_hiperparametros
 from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 
@@ -31,11 +31,10 @@ def evaluar(modelo, textos, etiquetas, top_k=lineas_base.top_k) -> dict:
     """
     candidatas = top_k(modelo, textos, k=5)
     n = len(etiquetas)
-    top1 = sum(c[0][0] == e for c, e in zip(candidatas, etiquetas))
-    top5 = sum(e in [cl for cl, _ in c] for c, e in zip(candidatas, etiquetas))
-    artista = sum(
-        separar_etiqueta(c[0][0])[1] == separar_etiqueta(e)[1] for c, e in zip(candidatas, etiquetas)
-    )
+    pares = list(zip(candidatas, etiquetas, strict=True))
+    top1 = sum(c[0][0] == e for c, e in pares)
+    top5 = sum(e in [cl for cl, _ in c] for c, e in pares)
+    artista = sum(separar_etiqueta(c[0][0])[1] == separar_etiqueta(e)[1] for c, e in pares)
     return {
         "top1": round(100 * top1 / n, 1),
         "top5": round(100 * top5 / n, 1),
@@ -48,7 +47,7 @@ def errores(modelo, textos, etiquetas, maximo: int = 5) -> list[dict]:
     predichas = modelo.predict(textos)
     return [
         {"fragmento": t, "real": e, "predicha": p}
-        for t, e, p in zip(textos, etiquetas, predichas) if p != e
+        for t, e, p in zip(textos, etiquetas, predichas, strict=True) if p != e
     ][:maximo]
 
 
@@ -61,12 +60,18 @@ def main() -> dict:
     busqueda = buscar_hiperparametros(x_ent, y_ent)
     knn = busqueda.best_estimator_  # GridSearchCV ya lo reentrena con todo el entrenamiento
     modelos = {
-        "Siempre la misma canción": (siempre_la_misma_cancion().fit(x_ent, y_ent), lineas_base.top_k),
+        "Siempre la misma canción": (
+            siempre_la_misma_cancion().fit(x_ent, y_ent), lineas_base.top_k
+        ),
         "Búsqueda literal": (BusquedaLiteral().fit(x_ent, y_ent), lineas_base.top_k),
         "KNN": (knn, modelo_knn.top_k),
     }
     resultados = {
-        "datos": {"canciones": len(set(etiquetas)), "entrenamiento": len(x_ent), "prueba": len(x_pru)},
+        "datos": {
+            "canciones": len(set(etiquetas)),
+            "entrenamiento": len(x_ent),
+            "prueba": len(x_pru),
+        },
         "knn_mejores_parametros": {k: str(v) for k, v in busqueda.best_params_.items()},
         "knn_acierto_validacion_cruzada": round(100 * busqueda.best_score_, 1),
         "prueba": {nombre: evaluar(m, x_pru, y_pru, f) for nombre, (m, f) in modelos.items()},
@@ -74,14 +79,16 @@ def main() -> dict:
     }
 
     RUTA_RESULTADOS.parent.mkdir(exist_ok=True)
-    RUTA_RESULTADOS.write_text(json.dumps(resultados, ensure_ascii=False, indent=2), encoding="utf-8")
+    texto = json.dumps(resultados, ensure_ascii=False, indent=2)
+    RUTA_RESULTADOS.write_text(texto, encoding="utf-8")
 
     print(f"Mejores parámetros de KNN: {resultados['knn_mejores_parametros']}")
     print(f"Acierto en validación cruzada: {resultados['knn_acierto_validacion_cruzada']} %\n")
     print(f"{'Modelo':<26}{'Top-1':>8}{'Top-5':>8}{'Artista':>9}")
     for nombre, m in resultados["prueba"].items():
         print(f"{nombre:<26}{m['top1']:>7}%{m['top5']:>7}%{m['artista']:>8}%")
-    print(f"\nErrores de KNN en prueba: {len(resultados['errores_knn'])} (ver {RUTA_RESULTADOS.name})")
+    errores_knn = len(resultados["errores_knn"])
+    print(f"\nErrores de KNN en prueba: {errores_knn} (ver {RUTA_RESULTADOS.name})")
     return resultados
 
 
