@@ -124,8 +124,8 @@ def predecir(modelo: Pipeline, fragmentos_catalogo: list[str], texto: str, k: in
         "probabilidad": round(probabilidad, 4),
         "modelo": "knn",
         "frase_coincidente": fragmentos_catalogo[indices[0][0]],
-        # similitud coseno = 1 - distancia coseno (1 = idéntica). La usaría la
-        # regla "frase casi literal" del sistema experto.
+        # similitud coseno = 1 - distancia coseno (1 = idéntica). Permite mostrar
+        # "la frase coincide en un 93 %" en la pantalla de resultado.
         "similitud_frase": round(1 - float(distancias[0][0]), 4),
         "candidatas": [
             {"cancion": c, "artista": a, "probabilidad": round(p, 4)}

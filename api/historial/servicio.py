@@ -27,8 +27,7 @@ def guardar_busqueda(
 
     `resultado` es lo que devuelve la predicción:
         {"cancion", "artista", "probabilidad", "modelo",
-         "frase_coincidente" (opcional), "candidatas" (opcional),
-         "veredicto" (opcional, del sistema experto)}
+         "frase_coincidente" (opcional), "candidatas" (opcional)}
     Sin usuario también se guarda: sirve para las métricas.
     """
     busqueda = Busqueda(
@@ -41,7 +40,6 @@ def guardar_busqueda(
         modelo=resultado["modelo"],
         frase_coincidente=resultado.get("frase_coincidente"),
         candidatas=resultado.get("candidatas", []),
-        veredicto=resultado.get("veredicto"),
     )
     db.add(busqueda)
     db.commit()

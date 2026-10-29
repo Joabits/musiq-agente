@@ -95,7 +95,7 @@ nombre                            usuario_id        FK → usuarios (NULL = sin 
 correo        UNIQUE              fragmento, origen (texto | voz | archivo)
 contrasena_hash                   cancion, artista, probabilidad (0–1)
 creado_en                         frase_coincidente, candidatas (JSONB)
-                                  modelo, veredicto (sistema experto)
+                                  modelo (knn | naive_bayes)
                                   respuesta (TRUE / FALSE / NULL), respondida_en
                                   creado_en
 ```

@@ -62,9 +62,6 @@ class Busqueda(Base):
     candidatas: Mapped[list] = mapped_column(JSONFlexible, default=list)
     modelo: Mapped[str] = mapped_column(String(30))  # "knn" o "naive_bayes"
 
-    # Para el sistema experto, si se implementa (identificada, solo artista, ...).
-    veredicto: Mapped[str | None] = mapped_column(String(30))
-
     # "¿Era esta?": True = acertó, False = no era, NULL = sin responder.
     respuesta: Mapped[bool | None] = mapped_column()
     respondida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

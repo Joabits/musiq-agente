@@ -23,7 +23,6 @@ class BusquedaPublica(BaseModel):
     frase_coincidente: str | None
     candidatas: list[Candidata]
     modelo: str
-    veredicto: str | None
     respuesta: bool | None  # True = acertó, False = no era, None = sin responder
     respondida_en: datetime | None
     creado_en: datetime
