@@ -85,6 +85,20 @@ ruff check .
 pytest
 ```
 
+## Levantar la API
+
+Desde la raíz del repositorio, con el entorno activado:
+
+```bash
+uvicorn backend.app.main:app --reload
+```
+
+- Estado: http://localhost:8000/api/health
+- Documentación Swagger: http://localhost:8000/api/docs
+
+Por defecto la API acepta peticiones del frontend en `http://localhost:5173`. Para otros
+orígenes, define `CORS_ORIGINS` separados por comas.
+
 ## Flujo de trabajo
 
 1. Actualiza `main` y crea una rama por tarea:
