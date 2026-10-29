@@ -1,0 +1,37 @@
+"""Fixtures compartidas: una app de FastAPI con SQLite en memoria.
+
+Así las pruebas de los endpoints no necesitan Docker ni tocan la base real.
+"""
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from api.auth.rutas import router as auth_router
+from api.db.conexion import Base, obtener_sesion
+
+
+@pytest.fixture
+def cliente(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "secreto-solo-para-pruebas-0123456789")
+    # StaticPool: todas las sesiones comparten la misma conexión, si no cada
+    # una vería su propia base en memoria vacía.
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    event.listen(engine, "connect", lambda con, _: con.execute("PRAGMA foreign_keys=ON"))
+    Base.metadata.create_all(engine)
+    Sesion = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def sesion_de_prueba():
+        with Sesion() as sesion:
+            yield sesion
+
+    app = FastAPI()
+    app.include_router(auth_router)
+    app.dependency_overrides[obtener_sesion] = sesion_de_prueba
+    with TestClient(app) as c:
+        yield c
