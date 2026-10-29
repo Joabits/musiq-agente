@@ -7,7 +7,7 @@ con sus commits y pull requests en el historial de Git.
 |---|---|---|
 | Frontend 1 | _pendiente_ | _pendiente_ |
 | Frontend 2 | _pendiente_ | _pendiente_ |
-| Backend 1 | _pendiente_ | _pendiente_ |
+| Backend 1 | Fernando Angulo | luisfernandoAngulo28 |
 | Backend 2 | _pendiente_ | _pendiente_ |
 
 ## Frontend 1
@@ -26,10 +26,23 @@ con sus commits y pull requests en el historial de Git.
 
 ## Backend 1
 
-- **Aplicación:**
-- **NLP:**
-- **Machine learning:**
-- **Pull requests:**
+Rama `backend1-fernando-angulo` · detalle técnico en
+[docs/informe_backend1.md](docs/informe_backend1.md).
+
+- **Aplicación:** PostgreSQL 16 con Docker Compose; tablas de usuarios y búsquedas
+  (SQLAlchemy); registro y login con bcrypt y JWT de 8 horas (`/api/auth/registro`,
+  `/api/auth/login`, `/api/auth/yo`); historial con filtros y paginación y respuesta
+  «¿Era esta?» (`/api/historial`, `PUT /api/historial/{id}/respuesta`); métrica de
+  acierto con usuarios reales.
+- **NLP:** normalización (`src/nlp/normalizacion.py`: minúsculas, URLs, números,
+  puntuación, emojis, letras alargadas; tildes y ñ justificadas) y tokenización
+  (`src/nlp/tokenizacion.py`) con casos difíciles del dominio.
+- **Machine learning:** KNN con TF-IDF y distancia coseno, ajuste con validación
+  cruzada, top-5 y frase más parecida; líneas base (siempre la misma canción y
+  búsqueda literal); comparación y análisis de errores.
+- **Pull requests:** _pendiente_
+- **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
+  `Co-Authored-By: Claude`.
 
 ## Backend 2
 
