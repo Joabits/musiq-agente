@@ -15,7 +15,7 @@ from sqlalchemy import JSON, CheckConstraint, DateTime, Float, ForeignKey, Strin
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from api.db.conexion import Base
+from backend.app.db.conexion import Base
 
 # JSONB en Postgres (se puede indexar y consultar); JSON en SQLite para las pruebas.
 JSONFlexible = JSON().with_variant(JSONB(), "postgresql")

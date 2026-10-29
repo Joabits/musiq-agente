@@ -1,9 +1,14 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
 
-from api.auth.seguridad import ALGORITMO, hashear_contrasena, leer_token, verificar_contrasena
+from backend.app.auth.seguridad import (
+    ALGORITMO,
+    hashear_contrasena,
+    leer_token,
+    verificar_contrasena,
+)
 
 FERNANDO = {"nombre": "Fernando", "correo": "fernando@ejemplo.com", "contrasena": "clave-segura-1"}
 
@@ -64,7 +69,8 @@ def test_registro_rechaza_datos_invalidos(cliente, cambio):
 
 def test_login_correcto(cliente):
     registrar(cliente)
-    r = cliente.post("/api/auth/login", json={"correo": "Fernando@Ejemplo.com", "contrasena": "clave-segura-1"})
+    credenciales = {"correo": "Fernando@Ejemplo.com", "contrasena": "clave-segura-1"}
+    r = cliente.post("/api/auth/login", json=credenciales)
     assert r.status_code == 200
     assert r.json()["usuario"]["nombre"] == "Fernando"
 
@@ -110,7 +116,7 @@ def test_token_firmado_con_otro_secreto(cliente):
 
 def test_token_vencido(cliente):
     registrar(cliente)
-    hace_9_horas = datetime.now(timezone.utc) - timedelta(hours=9)
+    hace_9_horas = datetime.now(UTC) - timedelta(hours=9)
     vencido = jwt.encode(
         {"sub": "1", "iat": hace_9_horas, "exp": hace_9_horas + timedelta(hours=8)},
         "secreto-solo-para-pruebas-0123456789",

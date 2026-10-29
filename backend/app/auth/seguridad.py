@@ -9,7 +9,7 @@
 """
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
@@ -40,7 +40,7 @@ def verificar_contrasena(contrasena: str, hash_guardado: str) -> bool:
 
 
 def crear_token(usuario_id: int) -> str:
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
     datos = {
         "sub": str(usuario_id),  # el estándar JWT pide que "sub" sea texto
         "iat": ahora,

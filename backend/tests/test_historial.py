@@ -1,7 +1,7 @@
 import pytest
 
-from api.db.modelos import Usuario
-from api.historial.servicio import acierto_con_usuarios_reales, guardar_busqueda
+from backend.app.db.modelos import Usuario
+from backend.app.historial.servicio import acierto_con_usuarios_reales, guardar_busqueda
 
 
 def crear_cuenta(cliente, correo="fernando@ejemplo.com"):
@@ -24,8 +24,8 @@ def resultado(cancion="Canción A", probabilidad=0.82):
     }
 
 
-def guardar(Sesion, usuario_id, cancion="Canción A", origen="texto"):
-    with Sesion() as db:
+def guardar(sesiones, usuario_id, cancion="Canción A", origen="texto"):
+    with sesiones() as db:
         usuario = db.get(Usuario, usuario_id) if usuario_id else None
         return guardar_busqueda(
             db, usuario=usuario, fragmento=f"fragmento de {cancion}",
@@ -55,30 +55,30 @@ def test_historial_requiere_cuenta(cliente):
     assert cliente.get("/api/historial").status_code == 401
 
 
-def test_historial_mas_reciente_primero(cliente, Sesion):
+def test_historial_mas_reciente_primero(cliente, sesiones):
     uid, cabecera = crear_cuenta(cliente)
     for cancion in ("Primera", "Segunda", "Tercera"):
-        guardar(Sesion, uid, cancion)
+        guardar(sesiones, uid, cancion)
     busquedas = cliente.get("/api/historial", headers=cabecera).json()["busquedas"]
     assert [b["cancion"] for b in busquedas] == ["Tercera", "Segunda", "Primera"]
     assert busquedas[0]["respuesta"] is None
     assert busquedas[0]["candidatas"][0]["cancion"] == "Canción B"
 
 
-def test_cada_usuario_ve_solo_su_historial(cliente, Sesion):
+def test_cada_usuario_ve_solo_su_historial(cliente, sesiones):
     uid_a, cabecera_a = crear_cuenta(cliente, "a@ejemplo.com")
     uid_b, _ = crear_cuenta(cliente, "b@ejemplo.com")
-    guardar(Sesion, uid_a, "De A")
-    guardar(Sesion, uid_b, "De B")
-    guardar(Sesion, None, "Sin cuenta")
+    guardar(sesiones, uid_a, "De A")
+    guardar(sesiones, uid_b, "De B")
+    guardar(sesiones, None, "Sin cuenta")
     busquedas = cliente.get("/api/historial", headers=cabecera_a).json()["busquedas"]
     assert [b["cancion"] for b in busquedas] == ["De A"]
 
 
-def test_paginacion(cliente, Sesion):
+def test_paginacion(cliente, sesiones):
     uid, cabecera = crear_cuenta(cliente)
     for i in range(5):
-        guardar(Sesion, uid, f"Canción {i}")
+        guardar(sesiones, uid, f"Canción {i}")
     datos = cliente.get("/api/historial?limite=2&desde=2", headers=cabecera).json()
     assert datos["total_filtrado"] == 5
     assert [b["cancion"] for b in datos["busquedas"]] == ["Canción 2", "Canción 1"]
@@ -92,9 +92,9 @@ def test_parametros_invalidos(cliente, parametros):
 
 # --- Responder "¿Era esta?" -------------------------------------------------
 
-def test_responder_y_cambiar_respuesta(cliente, Sesion):
+def test_responder_y_cambiar_respuesta(cliente, sesiones):
     uid, cabecera = crear_cuenta(cliente)
-    bid = guardar(Sesion, uid)
+    bid = guardar(sesiones, uid)
 
     r = responder(cliente, cabecera, bid, True)
     assert r.status_code == 200
@@ -106,37 +106,42 @@ def test_responder_y_cambiar_respuesta(cliente, Sesion):
     assert cliente.get("/api/historial", headers=cabecera).json()["resumen"]["con_respuesta"] == 1
 
 
-def test_no_puede_responder_busqueda_ajena(cliente, Sesion):
+def test_no_puede_responder_busqueda_ajena(cliente, sesiones):
     uid_a, _ = crear_cuenta(cliente, "a@ejemplo.com")
     _, cabecera_b = crear_cuenta(cliente, "b@ejemplo.com")
-    bid = guardar(Sesion, uid_a)
+    bid = guardar(sesiones, uid_a)
     r = responder(cliente, cabecera_b, bid, True)
     # Mismo 404 que si no existiera: no revela qué búsquedas hay.
     assert r.status_code == 404
     assert responder(cliente, cabecera_b, 9999, True).json() == r.json()
 
 
-def test_responder_requiere_cuenta(cliente, Sesion):
-    bid = guardar(Sesion, None)
-    assert cliente.put(f"/api/historial/{bid}/respuesta", json={"era_esta": True}).status_code == 401
+def test_responder_requiere_cuenta(cliente, sesiones):
+    bid = guardar(sesiones, None)
+    r = cliente.put(f"/api/historial/{bid}/respuesta", json={"era_esta": True})
+    assert r.status_code == 401
 
 
-def test_respuesta_debe_ser_booleana(cliente, Sesion):
+def test_respuesta_debe_ser_booleana(cliente, sesiones):
     uid, cabecera = crear_cuenta(cliente)
-    bid = guardar(Sesion, uid)
-    r = cliente.put(f"/api/historial/{bid}/respuesta", json={"era_esta": "quizás"}, headers=cabecera)
+    bid = guardar(sesiones, uid)
+    r = cliente.put(
+        f"/api/historial/{bid}/respuesta", json={"era_esta": "quizás"}, headers=cabecera
+    )
     assert r.status_code == 422
 
 
 # --- Filtros y resumen ------------------------------------------------------
 
 @pytest.fixture
-def historial_variado(cliente, Sesion):
+def historial_variado(cliente, sesiones):
     """Como el prototipo: 5 búsquedas, 4 con respuesta, 3 acertó."""
     uid, cabecera = crear_cuenta(cliente)
-    respuestas = [("texto", True), ("texto", False), ("voz", True), ("voz", None), ("archivo", True)]
+    respuestas = [
+        ("texto", True), ("texto", False), ("voz", True), ("voz", None), ("archivo", True),
+    ]
     for i, (origen, era_esta) in enumerate(respuestas):
-        bid = guardar(Sesion, uid, f"Canción {i}", origen)
+        bid = guardar(sesiones, uid, f"Canción {i}", origen)
         if era_esta is not None:
             responder(cliente, cabecera, bid, era_esta)
     return cabecera
@@ -161,8 +166,8 @@ def test_filtros(cliente, historial_variado, filtro, cantidad):
 
 # --- Métrica "con usuarios reales" -----------------------------------------
 
-def test_acierto_con_usuarios_reales(cliente, historial_variado, Sesion):
-    with Sesion() as db:
+def test_acierto_con_usuarios_reales(cliente, historial_variado, sesiones):
+    with sesiones() as db:
         metrica = acierto_con_usuarios_reales(db)
     assert metrica["respuestas"] == 4
     assert metrica["acierto"] == 75.0
@@ -170,6 +175,7 @@ def test_acierto_con_usuarios_reales(cliente, historial_variado, Sesion):
     assert metrica["por_origen"]["voz"] == {"respuestas": 1, "acierto": 100.0}
 
 
-def test_acierto_sin_respuestas_es_none_no_cero(Sesion):
-    with Sesion() as db:
-        assert acierto_con_usuarios_reales(db) == {"respuestas": 0, "acierto": None, "por_origen": {}}
+def test_acierto_sin_respuestas_es_none_no_cero(sesiones):
+    with sesiones() as db:
+        vacia = {"respuestas": 0, "acierto": None, "por_origen": {}}
+        assert acierto_con_usuarios_reales(db) == vacia

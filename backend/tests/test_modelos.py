@@ -5,8 +5,8 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from api.db.conexion import Base
-from api.db.modelos import Busqueda, Usuario
+from backend.app.db.conexion import Base
+from backend.app.db.modelos import Busqueda, Usuario
 
 
 @pytest.fixture

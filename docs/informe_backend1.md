@@ -75,7 +75,7 @@ texto que llegue sin normalizar (nunca devuelve signos sueltos).
 
 ## 2. Base de datos (PostgreSQL)
 
-Código: `docker-compose.yml`, `api/db/conexion.py`, `api/db/modelos.py`.
+Código: `docker-compose.yml`, `backend/app/db/conexion.py`, `backend/app/db/modelos.py`.
 
 - **PostgreSQL 16 en Docker Compose:** cualquier integrante (y el docente el
   día de la defensa) levanta la misma base con `docker compose up -d`. Se
@@ -113,7 +113,7 @@ creado_en                         frase_coincidente, candidatas (JSONB)
 
 ## 3. Registro y login con JWT
 
-Código: `api/auth/`. Pruebas: `tests/test_auth.py`.
+Código: `backend/app/auth/`, `backend/app/routers/auth.py`. Pruebas: `backend/tests/test_auth.py`.
 
 - **Contraseñas con bcrypt:** agrega una sal aleatoria (dos usuarios con la
   misma contraseña tienen hashes distintos) y es lento a propósito contra
@@ -133,7 +133,7 @@ Código: `api/auth/`. Pruebas: `tests/test_auth.py`.
 
 ## 4. Historial y respuestas «¿Era esta?»
 
-Código: `api/historial/`. Pruebas: `tests/test_historial.py`.
+Código: `backend/app/historial/`, `backend/app/routers/historial.py`. Pruebas: `backend/tests/test_historial.py`.
 
 - La lógica (`servicio.py`) está separada de los endpoints: la predicción
   llama a `guardar_busqueda()` directamente y se prueba sin HTTP.
@@ -150,7 +150,7 @@ Código: `api/historial/`. Pruebas: `tests/test_historial.py`.
 
 Todos devuelven JSON. Los marcados con 🔒 requieren la cabecera
 `Authorization: Bearer <token>`. FastAPI genera además la documentación
-interactiva en `/docs`.
+interactiva (Swagger) en `/api/docs`.
 
 | Método | Ruta | Cuerpo / parámetros | Respuesta | Errores |
 |---|---|---|---|---|

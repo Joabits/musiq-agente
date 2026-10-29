@@ -10,13 +10,13 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from api.auth.rutas import router as auth_router
-from api.db.conexion import Base, obtener_sesion
-from api.historial.rutas import router as historial_router
+from backend.app.db.conexion import Base, obtener_sesion
+from backend.app.routers.auth import router as auth_router
+from backend.app.routers.historial import router as historial_router
 
 
 @pytest.fixture
-def Sesion():
+def sesiones():
     """Fábrica de sesiones sobre una base en memoria nueva para cada prueba."""
     # StaticPool: todas las sesiones comparten la misma conexión, si no cada
     # una vería su propia base en memoria vacía.
@@ -29,11 +29,11 @@ def Sesion():
 
 
 @pytest.fixture
-def cliente(monkeypatch, Sesion):
+def cliente(monkeypatch, sesiones):
     monkeypatch.setenv("JWT_SECRET", "secreto-solo-para-pruebas-0123456789")
 
     def sesion_de_prueba():
-        with Sesion() as sesion:
+        with sesiones() as sesion:
             yield sesion
 
     app = FastAPI()

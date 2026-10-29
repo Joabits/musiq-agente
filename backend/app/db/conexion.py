@@ -6,10 +6,12 @@ docker-compose.yml, así la API y el contenedor siempre coinciden.
 """
 
 import os
+from typing import Annotated
 
 from dotenv import load_dotenv
+from fastapi import Depends
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 load_dotenv()
 
@@ -37,10 +39,7 @@ SesionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def obtener_sesion():
-    """Dependencia de FastAPI: una sesión por petición, siempre se cierra.
-
-    Uso en un endpoint:  def endpoint(db: Session = Depends(obtener_sesion))
-    """
+    """Dependencia de FastAPI: una sesión por petición, siempre se cierra."""
     sesion = SesionLocal()
     try:
         yield sesion
@@ -48,8 +47,12 @@ def obtener_sesion():
         sesion.close()
 
 
+# Uso en un endpoint:  def endpoint(db: SesionDB): ...
+SesionDB = Annotated[Session, Depends(obtener_sesion)]
+
+
 def crear_tablas() -> None:
     """Crea las tablas que falten. Se llama al iniciar la API."""
-    from api.db import modelos  # noqa: F401  (registra los modelos en Base)
+    from backend.app.db import modelos  # noqa: F401  (registra los modelos en Base)
 
     Base.metadata.create_all(engine)

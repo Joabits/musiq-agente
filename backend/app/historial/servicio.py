@@ -4,12 +4,12 @@ Está separada de los endpoints para que la predicción (api de Victor) pueda
 llamar a `guardar_busqueda` directamente, y para probarla sin HTTP.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Select, case, func, select
 from sqlalchemy.orm import Session
 
-from api.db.modelos import Busqueda, Usuario
+from backend.app.db.modelos import Busqueda, Usuario
 
 # Filtros de la pantalla "Tu historial": por origen o por respuesta.
 FILTROS = ("todas", "texto", "voz", "archivo", "acerto", "no_era", "sin_responder")
@@ -97,7 +97,7 @@ def responder(db: Session, usuario: Usuario, busqueda_id: int, era_esta: bool) -
     if busqueda is None or busqueda.usuario_id != usuario.id:
         return None
     busqueda.respuesta = era_esta
-    busqueda.respondida_en = datetime.now(timezone.utc)
+    busqueda.respondida_en = datetime.now(UTC)
     db.commit()
     db.refresh(busqueda)
     return busqueda
@@ -128,5 +128,7 @@ def acierto_con_usuarios_reales(db: Session) -> dict:
     return {
         "respuestas": respuestas,
         "acierto": porcentaje(aciertos, respuestas),
-        "por_origen": {f[0]: {"respuestas": f[1], "acierto": porcentaje(f[2], f[1])} for f in filas},
+        "por_origen": {
+            origen: {"respuestas": n, "acierto": porcentaje(a, n)} for origen, n, a in filas
+        },
     }
