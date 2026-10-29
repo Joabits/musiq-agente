@@ -1,0 +1,71 @@
+"""TextPreprocessor: todos los pasos de NLP antes del vectorizador, en un solo transformador.
+
+Vive dentro del pipeline de scikit-learn que se guarda en models/model.joblib, así
+el entrenamiento y la API procesan el texto con exactamente el mismo código.
+
+Cada paso lo implementa su dueño en su propio archivo:
+    limpiar_marcas            src/nlp/limpieza.py       Frontend 2
+    normalizar, quitar_tildes src/nlp/normalizacion.py  Backend 1
+    tokenizar                 src/nlp/tokenizacion.py   Backend 1
+    quitar_stopwords, reducir src/nlp/filtrado.py       Backend 2
+"""
+
+from sklearn.base import BaseEstimator, TransformerMixin
+
+from src.nlp.filtrado import quitar_stopwords, reducir
+
+# Mientras un archivo no esté en staging se usa su versión provisional.
+try:
+    from src.nlp.limpieza import limpiar_marcas
+except ImportError:
+    from src.nlp.provisional import limpiar_marcas
+try:
+    from src.nlp.normalizacion import normalizar, quitar_tildes
+except ImportError:
+    from src.nlp.provisional import normalizar, quitar_tildes
+try:
+    from src.nlp.tokenizacion import tokenizar
+except ImportError:
+    from src.nlp.provisional import tokenizar
+
+
+class TextPreprocessor(BaseEstimator, TransformerMixin):
+    """Convierte fragmentos crudos en texto preprocesado, listo para TF-IDF.
+
+    reduccion: "lema" (spaCy) o "stem" (Snowball).
+    stopwords: "muletillas" o "spacy" (lista de spaCy más muletillas).
+    """
+
+    def __init__(self, reduccion: str = "lema", stopwords: str = "muletillas"):
+        self.reduccion = reduccion
+        self.stopwords = stopwords
+
+    # X en mayúscula es la convención de scikit-learn.
+    def fit(self, X, y=None) -> "TextPreprocessor":  # noqa: N803
+        return self
+
+    def transform(self, X) -> list[str]:  # noqa: N803
+        return [self.procesar(texto) for texto in X]
+
+    def procesar(self, texto: str) -> str:
+        return self.procesar_con_pasos(texto)["final"]
+
+    def procesar_con_pasos(self, texto: str) -> dict:
+        """Resultado de cada paso, para la vista Analizar y el campo `pasos` de la API.
+
+        Las tildes se conservan hasta el final porque la lematización las necesita.
+        """
+        limpio = limpiar_marcas(texto)
+        normalizado = normalizar(limpio)
+        tokens = tokenizar(normalizado)
+        sin_stopwords = quitar_stopwords(tokens, self.stopwords)
+        raices = reducir(sin_stopwords, self.reduccion)
+        return {
+            "original": texto,
+            "limpio": limpio,
+            "normalizado": normalizado,
+            "tokens": tokens,
+            "sin_stopwords": sin_stopwords,
+            "raices": raices,
+            "final": quitar_tildes(" ".join(raices)),
+        }
