@@ -4,12 +4,22 @@ Se levanta desde la raíz del repositorio con:
     uvicorn backend.app.main:app --reload
 """
 
+import logging
 import os
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from backend.app.prediccion import Predictor
+from backend.app.routers import predict
+from src.config import cargar_params
+from src.pipeline import MODELO_PATH
 
 VERSION = "0.1.0"
+log = logging.getLogger(__name__)
 
 # Orígenes del frontend separados por comas; por defecto el servidor de Vite.
 CORS_ORIGINS = [
@@ -18,7 +28,24 @@ CORS_ORIGINS = [
     if origen.strip()
 ]
 
+
+def cargar_predictor() -> Predictor | None:
+    ruta = Path(os.getenv("MODELO_PATH", MODELO_PATH))
+    if not ruta.exists():
+        # La API arranca igual; /api/predict responde 503 hasta que haya modelo.
+        log.warning("No se encontró el modelo en %s", ruta)
+        return None
+    return Predictor.cargar(ruta, cargar_params()["api"]["umbral_confianza_baja"])
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.predictor = cargar_predictor()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Identificador de canciones",
     description="Identifica una canción en español a partir de un fragmento de su letra.",
     version=VERSION,
@@ -36,8 +63,25 @@ app.add_middleware(
 )
 
 
-@app.get("/api/health", tags=["estado"])
-def health() -> dict:
-    """Estado del servicio. La versión del modelo y el tamaño del catálogo llegan con la
-    carga de model.joblib."""
-    return {"estado": "ok", "version": VERSION}
+app.include_router(predict.router)
+
+
+class Estado(BaseModel):
+    estado: str
+    version: str
+    modelo: str | None
+    entrenado_en: str | None
+    canciones: int
+
+
+@app.get("/api/health", tags=["estado"], response_model=Estado)
+def health(request: Request) -> dict:
+    """Estado del servicio y del modelo cargado."""
+    predictor = getattr(request.app.state, "predictor", None)
+    return {
+        "estado": "ok",
+        "version": VERSION,
+        "modelo": predictor.nombre if predictor else None,
+        "entrenado_en": predictor.entrenado_en if predictor else None,
+        "canciones": len(predictor.catalogo) if predictor else 0,
+    }

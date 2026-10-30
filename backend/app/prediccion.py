@@ -1,0 +1,53 @@
+"""Carga de models/model.joblib y predicción de un fragmento."""
+
+from pathlib import Path
+
+import joblib
+import numpy as np
+
+CANDIDATAS = 5
+
+
+class Predictor:
+    def __init__(self, artefacto: dict, umbral_confianza_baja: float):
+        self.pipeline = artefacto["pipeline"]
+        self.nombre = artefacto["nombre"]
+        self.entrenado_en = artefacto["entrenado_en"]
+        self.catalogo = artefacto["catalogo"]
+        self.fragmentos = artefacto["fragmentos"]
+        self.vectores = artefacto["vectores"]
+        self.umbral = umbral_confianza_baja
+        etiquetas = np.asarray(artefacto["etiquetas"])
+        self._indices = {e: np.flatnonzero(etiquetas == e) for e in self.catalogo}
+
+    @classmethod
+    def cargar(cls, ruta: str | Path, umbral_confianza_baja: float) -> "Predictor":
+        return cls(joblib.load(ruta), umbral_confianza_baja)
+
+    def predecir(self, texto: str) -> dict:
+        pasos = self.pipeline.named_steps["prep"].procesar_con_pasos(texto)
+        vector = self.pipeline.named_steps["tfidf"].transform([pasos["final"]])
+        modelo = self.pipeline.named_steps["modelo"]
+        probabilidades = modelo.predict_proba(vector)[0]
+        orden = np.argsort(probabilidades)[::-1][:CANDIDATAS]
+        candidatas = [
+            {**self.catalogo[modelo.classes_[i]], "probabilidad": float(probabilidades[i])}
+            for i in orden
+        ]
+        mejor = modelo.classes_[orden[0]]
+        return {
+            **candidatas[0],
+            "candidatas": candidatas,
+            "frase": self._frase_mas_parecida(vector, mejor),
+            "confianza_baja": candidatas[0]["probabilidad"] < self.umbral,
+            "pasos": pasos,
+        }
+
+    def _frase_mas_parecida(self, vector, etiqueta: str) -> str | None:
+        # Naive Bayes no da la frase: se busca por coseno (vectores TF-IDF ya
+        # normalizados) el fragmento de entrenamiento más cercano de la canción elegida.
+        indices = self._indices[etiqueta]
+        similitudes = (self.vectores[indices] @ vector.T).toarray().ravel()
+        if not similitudes.any():
+            return None
+        return self.fragmentos[indices[similitudes.argmax()]]
