@@ -43,6 +43,18 @@ def test_modo_de_reduccion_desconocido_falla():
         reducir(["hola"], "otro")
 
 
+@pytest.mark.parametrize("modo", [{"reduccion": "otro"}, {"stopwords": "otro"}])
+def test_fit_rechaza_modos_desconocidos(modo):
+    with pytest.raises(ValueError):
+        TextPreprocessor(**modo).fit(FRAGMENTOS)
+
+
+@pytest.mark.parametrize(("reduccion", "esperado"), [("lema", "seguir bailar cancion"),
+                                                     ("stem", "sig bail cancion")])
+def test_procesar_reduce_segun_el_modo(reduccion, esperado):
+    assert TextPreprocessor(reduccion=reduccion).procesar("Sigo bailando canciones") == esperado
+
+
 def test_guarda_las_muletillas_al_entrenar(monkeypatch):
     prep = TextPreprocessor().fit(FRAGMENTOS)
     check_is_fitted(prep)

@@ -12,7 +12,14 @@ Cada paso lo implementa su dueño en su propio archivo:
 
 from sklearn.base import BaseEstimator, TransformerMixin
 
-from src.nlp.filtrado import cargar_muletillas, quitar_stopwords, reducir
+from src.nlp.filtrado import (
+    MODOS_REDUCCION,
+    MODOS_STOPWORDS,
+    cargar_muletillas,
+    quitar_stopwords,
+    reducir,
+    validar_modo,
+)
 
 # Mientras un archivo no esté en staging se usa su versión provisional.
 try:
@@ -46,6 +53,8 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
 
     # X en mayúscula es la convención de scikit-learn.
     def fit(self, X, y=None) -> "TextPreprocessor":  # noqa: N803
+        validar_modo(self.reduccion, MODOS_REDUCCION, "reducción")
+        validar_modo(self.stopwords, MODOS_STOPWORDS, "stop words")
         self.muletillas_ = cargar_muletillas()
         return self
 
