@@ -6,9 +6,10 @@ from sklearn.base import clone
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
+from sklearn.utils.validation import check_is_fitted
 
 from src.config import cargar_params
-from src.nlp.filtrado import quitar_stopwords, reducir
+from src.nlp.filtrado import reducir
 from src.nlp.preprocessing import TextPreprocessor
 
 FRAGMENTOS = [
@@ -37,16 +38,20 @@ def test_procesar_con_pasos_devuelve_cada_paso():
     assert pasos["final"] == "cancion"
 
 
-@pytest.mark.parametrize("modo", ["muletillas", "spacy"])
-def test_quitar_stopwords_acepta_los_dos_modos(modo):
-    assert quitar_stopwords(["yo", "sigo", "yeah"], modo)[-1] == "sigo"
-
-
-def test_modos_desconocidos_fallan():
-    with pytest.raises(ValueError):
-        quitar_stopwords(["hola"], "otro")
+def test_modo_de_reduccion_desconocido_falla():
     with pytest.raises(ValueError):
         reducir(["hola"], "otro")
+
+
+def test_guarda_las_muletillas_al_entrenar(monkeypatch):
+    prep = TextPreprocessor().fit(FRAGMENTOS)
+    check_is_fitted(prep)
+    # Si params.yaml cambia después de entrenar, el modelo sigue con su lista.
+    monkeypatch.setattr("src.nlp.filtrado.cargar_params",
+                        lambda: {"nlp": {"muletillas": ["amor"]}})
+    assert prep.procesar("amor yeah") == "amor"
+    # Al reentrenar sí toma la lista nueva.
+    assert prep.fit(FRAGMENTOS).procesar("amor yeah") == "yeah"
 
 
 def _pipeline():

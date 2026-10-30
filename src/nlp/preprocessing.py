@@ -12,7 +12,7 @@ Cada paso lo implementa su dueño en su propio archivo:
 
 from sklearn.base import BaseEstimator, TransformerMixin
 
-from src.nlp.filtrado import quitar_stopwords, reducir
+from src.nlp.filtrado import cargar_muletillas, quitar_stopwords, reducir
 
 # Mientras un archivo no esté en staging se usa su versión provisional.
 try:
@@ -34,6 +34,10 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
 
     reduccion: "lema" (spaCy) o "stem" (Snowball).
     stopwords: "muletillas" o "spacy" (lista de spaCy más muletillas).
+
+    Al entrenar guarda las muletillas de params.yaml en `muletillas_`, así viajan
+    dentro de model.joblib y la API filtra con la misma lista que el entrenamiento,
+    aunque params.yaml cambie después.
     """
 
     def __init__(self, reduccion: str = "lema", stopwords: str = "muletillas"):
@@ -42,6 +46,7 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
 
     # X en mayúscula es la convención de scikit-learn.
     def fit(self, X, y=None) -> "TextPreprocessor":  # noqa: N803
+        self.muletillas_ = cargar_muletillas()
         return self
 
     def transform(self, X) -> list[str]:  # noqa: N803
@@ -53,12 +58,15 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
     def procesar_con_pasos(self, texto: str) -> dict:
         """Resultado de cada paso, para la vista Analizar y el campo `pasos` de la API.
 
-        Las tildes se conservan hasta el final porque la lematización las necesita.
+        Las tildes se conservan hasta el final porque la lematización y la lista de
+        stop words de spaCy las necesitan. Sin entrenar, las muletillas se leen de
+        params.yaml.
         """
         limpio = limpiar_marcas(texto)
         normalizado = normalizar(limpio)
         tokens = tokenizar(normalizado)
-        sin_stopwords = quitar_stopwords(tokens, self.stopwords)
+        muletillas = getattr(self, "muletillas_", None)
+        sin_stopwords = quitar_stopwords(tokens, self.stopwords, muletillas)
         raices = reducir(sin_stopwords, self.reduccion)
         return {
             "original": texto,
