@@ -5,6 +5,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
+from backend.app.auth.dependencias import UsuarioOpcional
+from backend.app.db.conexion import SesionDB
+from backend.app.historial.servicio import registrar_busqueda
 from backend.app.prediccion import PredictorCargado
 from backend.app.validaciones import (
     BYTES_MAXIMOS,
@@ -28,7 +31,7 @@ class Candidata(BaseModel):
 
 
 class Prediccion(Candidata):
-    # Lo asigna el historial de Backend 1; mientras no esté conectado, es null.
+    # Para responder «¿Era esta?»; es null solo si no se pudo guardar en la base.
     busqueda_id: int | None = None
     candidatas: list[Candidata]
     frase: str | None
@@ -59,14 +62,27 @@ def _invalido(mensaje: str) -> HTTPException:
 
 
 @router.post("/predict", response_model=Prediccion)
-def predecir(consulta: Consulta, predictor: PredictorCargado) -> dict:
+def predecir(
+    consulta: Consulta, predictor: PredictorCargado, usuario: UsuarioOpcional, db: SesionDB
+) -> dict:
     if error := error_del_texto(consulta.texto):
         raise _invalido(error)
-    return predictor.predecir(consulta.texto)
+    resultado = predictor.predecir(consulta.texto)
+    busqueda_id = registrar_busqueda(
+        db,
+        usuario=usuario,
+        fragmento=consulta.texto.strip(),
+        origen=consulta.origen,
+        modelo=predictor.nombre,
+        resultado=resultado,
+    )
+    return {**resultado, "busqueda_id": busqueda_id}
 
 
 @router.post("/predict/batch", response_model=ResultadoArchivo)
-def predecir_archivo(archivo: UploadFile, predictor: PredictorCargado) -> dict:
+def predecir_archivo(
+    archivo: UploadFile, predictor: PredictorCargado, usuario: UsuarioOpcional, db: SesionDB
+) -> dict:
     """Busca cada fragmento del archivo.
 
     422 solo si el archivo entero no sirve; una fila con error se informa en la
@@ -86,6 +102,14 @@ def predecir_archivo(archivo: UploadFile, predictor: PredictorCargado) -> dict:
             filas.append({"fila": numero, "texto": fragmento, "estado": "error", "error": error})
             continue
         resultado = predictor.predecir(fragmento)
+        registrar_busqueda(
+            db,
+            usuario=usuario,
+            fragmento=fragmento,
+            origen="archivo",
+            modelo=predictor.nombre,
+            resultado=resultado,
+        )
         filas.append({
             "fila": numero,
             "texto": fragmento,

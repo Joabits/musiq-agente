@@ -26,7 +26,7 @@ def test_predice_la_cancion_del_fragmento(cliente):
     datos = respuesta.json()
     assert (datos["titulo"], datos["artista"]) == ("Ventana Azul", "Mara Sol")
     assert datos["frase"].startswith("guardé tu risa en una caja azul")
-    assert datos["busqueda_id"] is None
+    assert datos["busqueda_id"] == 1
 
 
 def test_devuelve_cinco_candidatas_ordenadas(cliente):
@@ -108,7 +108,8 @@ def test_metrics_devuelve_el_archivo_del_entrenamiento(cliente, monkeypatch, tmp
     ruta.write_text('{"modelo": "knn", "top1": 0.8}', encoding="utf-8")
     monkeypatch.setenv("METRICAS_PATH", str(ruta))
     datos = cliente.get("/api/metrics").json()
-    assert datos == {"modelo": "knn", "top1": 0.8, "usuarios_reales": None}
+    sin_respuestas = {"respuestas": 0, "acierto": None, "por_origen": {}}
+    assert datos == {"modelo": "knn", "top1": 0.8, "usuarios_reales": sin_respuestas}
 
 
 def test_batch_csv_con_un_campo_enorme_es_422(cliente):
