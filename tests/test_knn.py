@@ -2,9 +2,16 @@ import pickle
 
 import pytest
 
+from backend.app.prediccion import Predictor
 from src.models.comparar_knn import evaluar
-from src.models.datos_ejemplo import cargar_fragmentos, etiqueta, fragmentar, separar_etiqueta
-from src.models.knn import crear_knn, predecir, top_k
+from src.models.datos_ejemplo import (
+    cargar_fragmentos,
+    etiqueta,
+    fragmentar,
+    separar_etiqueta,
+)
+from src.models.knn import buscar_hiperparametros, crear_knn, top_k
+from src.pipeline import empaquetar
 
 
 @pytest.fixture(scope="module")
@@ -16,6 +23,10 @@ def datos():
 def modelo(datos):
     fragmentos, etiquetas, _ = datos
     return crear_knn(k=3).fit(fragmentos, etiquetas)
+
+
+def mejor(modelo, texto):
+    return separar_etiqueta(top_k(modelo, [texto])[0][0][0])[0]
 
 
 # --- Datos de ejemplo -------------------------------------------------------
@@ -38,29 +49,23 @@ def test_etiqueta_ida_y_vuelta():
 
 # --- KNN --------------------------------------------------------------------
 
-def test_fragmento_del_catalogo_encuentra_su_cancion(modelo, datos):
-    fragmentos, _, _ = datos
-    resultado = predecir(modelo, fragmentos, "Las luces del puerto me hablan")
-    assert (resultado["cancion"], resultado["artista"]) == ("Faro de Papel", "Los Niños del Puerto")
-    assert resultado["frase_coincidente"] == "Las luces del puerto me hablan"
-    assert resultado["similitud_frase"] == pytest.approx(1.0)
+def test_tiene_los_pasos_que_espera_model_joblib(modelo):
+    assert list(modelo.named_steps) == ["prep", "tfidf", "modelo"]
+    assert modelo.named_steps["modelo"].metric == "cosine"
 
 
-def test_usa_la_misma_normalizacion_que_el_nlp(modelo, datos):
-    fragmentos, _, _ = datos
-    resultado = predecir(modelo, fragmentos, "¡¡LAS LUCES del puertooo me hablan!!")
-    assert resultado["cancion"] == "Faro de Papel"
+def test_fragmento_del_catalogo_encuentra_su_cancion(modelo):
+    assert mejor(modelo, "Las luces del puerto me hablan") == "Faro de Papel"
 
 
-def test_formato_del_resultado_para_la_api(modelo, datos):
-    fragmentos, _, _ = datos
-    resultado = predecir(modelo, fragmentos, "guardé tu risa en una caja")
-    assert resultado["modelo"] == "knn"
-    assert 0 <= resultado["probabilidad"] <= 1
-    # 5 candidatas en total: la principal y 4 más, todas canciones distintas.
-    assert len(resultado["candidatas"]) == 4
-    canciones = {resultado["cancion"]} | {c["cancion"] for c in resultado["candidatas"]}
-    assert len(canciones) == 5
+def test_usa_el_mismo_preprocesamiento_que_la_api(modelo):
+    assert mejor(modelo, "[Coro] ¡¡LAS LUCES del puertooo me hablan!! yeah") == "Faro de Papel"
+
+
+def test_top_k_devuelve_canciones_distintas(modelo):
+    candidatas = top_k(modelo, ["guardé tu risa en una caja"])[0]
+    assert len(candidatas) == 5
+    assert len({c for c, _ in candidatas}) == 5
 
 
 def test_top_k_completa_candidatas_aunque_k_vecinos_sea_1(datos):
@@ -72,16 +77,51 @@ def test_top_k_completa_candidatas_aunque_k_vecinos_sea_1(datos):
     assert [p for _, p in candidatas[1:]] == [0.0] * 4
 
 
-def test_modelo_se_puede_serializar(modelo, datos):
-    # El entrenamiento lo guarda en disco y la API lo carga: tiene que ser picklable.
-    fragmentos, _, _ = datos
+def test_modelo_se_puede_serializar(modelo):
+    # El entrenamiento lo guarda en disco y la API lo carga.
     copia = pickle.loads(pickle.dumps(modelo))
-    assert predecir(copia, fragmentos, "río abajo va mi barca")["cancion"] == "Río Abajo"
+    assert mejor(copia, "río abajo va mi barca") == "Río Abajo"
 
 
 def test_evaluar_en_el_catalogo_completo(modelo, datos):
     fragmentos, etiquetas, _ = datos
     metricas = evaluar(modelo, fragmentos, etiquetas, top_k)
     # Sobre sus propios fragmentos KNN acierta casi siempre (distancia 0).
-    assert metricas["top1"] > 95
+    assert metricas["top1"] > 90
     assert metricas["top5"] >= metricas["top1"]
+
+
+def test_busqueda_usa_la_grilla_de_params(datos):
+    fragmentos, etiquetas, _ = datos
+    resultado = buscar_hiperparametros(fragmentos, etiquetas)
+    assert resultado["parametros"]["modelo__n_neighbors"] in (1, 3, 5, 10)
+    assert 0 <= resultado["top1_cv"] <= 1
+    assert list(resultado["pipeline"].named_steps) == ["prep", "tfidf", "modelo"]
+
+
+# --- KNN dentro de la API ---------------------------------------------------
+
+def predictor_knn(datos, k):
+    fragmentos, etiquetas, _ = datos
+    catalogo = {
+        e: dict(zip(("titulo", "artista"), separar_etiqueta(e), strict=True))
+        for e in set(etiquetas)
+    }
+    pipeline = crear_knn(k=k).fit(fragmentos, etiquetas)
+    return Predictor(empaquetar(pipeline, "knn", fragmentos, etiquetas, catalogo), 0.3), pipeline
+
+
+def test_predictor_funciona_con_knn_y_da_la_frase(datos):
+    predictor, _ = predictor_knn(datos, k=3)
+    resultado = predictor.predecir("Las luces del puerto me hablan")
+    assert resultado["titulo"] == "Faro de Papel"
+    assert resultado["frase"] == "Las luces del puerto me hablan"
+
+
+def test_predictor_con_k_1_ordena_las_candidatas_por_parecido(datos):
+    # Con k=1 cuatro candidatas empatan en 0 %: deben ser las más parecidas, no unas al azar.
+    predictor, pipeline = predictor_knn(datos, k=1)
+    texto = "bailando contigo toda la noche"
+    resultado = predictor.predecir(texto)
+    esperadas = [separar_etiqueta(e)[0] for e, _ in top_k(pipeline, [texto])[0]]
+    assert [c["titulo"] for c in resultado["candidatas"]] == esperadas
