@@ -9,6 +9,7 @@ from src.nlp.preprocessing import normalizar, tokenizar
 
 LIMITES = cargar_params()["api"]
 EXTENSIONES = (".csv", ".txt")
+BYTES_MAXIMOS = LIMITES["max_kb_archivo"] * 1024
 
 
 def error_del_texto(texto: str) -> str | None:
@@ -34,15 +35,21 @@ def leer_fragmentos(nombre: str, contenido: bytes) -> list[tuple[int, str]]:
     """(número de fila, fragmento). En un .txt, un fragmento por línea y se saltan las
     líneas vacías; en un .csv, la columna «texto». Lanza ValueError si el archivo no sirve.
     """
+    if len(contenido) > BYTES_MAXIMOS:
+        raise ValueError(f"El archivo supera los {LIMITES['max_kb_archivo']} KB")
     try:
         texto = contenido.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError("El archivo debe estar en UTF-8") from None
     if Path(nombre).suffix.lower() == ".csv":
         lector = csv.DictReader(io.StringIO(texto))
-        if "texto" not in (lector.fieldnames or []):
-            raise ValueError("El .csv necesita una columna «texto»")
-        filas = [(n, fila["texto"] or "") for n, fila in enumerate(lector, 1)]
+        try:
+            if "texto" not in (lector.fieldnames or []):
+                raise ValueError("El .csv necesita una columna «texto»")
+            filas = [(n, fila["texto"] or "") for n, fila in enumerate(lector, 1)]
+        except csv.Error:
+            # Por ejemplo, un campo de más de 128 KB (límite del módulo csv).
+            raise ValueError("El .csv no tiene un formato válido") from None
     else:
         filas = [(n, linea) for n, linea in enumerate(texto.splitlines(), 1) if linea.strip()]
     if not filas:

@@ -106,3 +106,9 @@ def test_metrics_devuelve_el_archivo_del_entrenamiento(cliente, monkeypatch, tmp
     monkeypatch.setenv("METRICAS_PATH", str(ruta))
     datos = cliente.get("/api/metrics").json()
     assert datos == {"modelo": "knn", "top1": 0.8, "usuarios_reales": None}
+
+
+def test_batch_csv_con_un_campo_enorme_es_422(cliente):
+    contenido = b"texto\n" + b"x" * 200_000 + b"\n"
+    respuesta = cliente.post("/api/predict/batch", files={"archivo": ("frases.csv", contenido)})
+    assert respuesta.status_code == 422

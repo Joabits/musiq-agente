@@ -36,6 +36,8 @@ def test_txt_salta_lineas_vacias_y_conserva_el_numero_de_fila():
     ("a.txt", b"\n\n", "El archivo no tiene fragmentos"),
     ("a.csv", b"frase\nhola\n", "El .csv necesita una columna «texto»"),
     ("a.txt", b"una linea\n" * 501, "El archivo supera las 500 filas"),
+    ("a.csv", b"texto\n" + b"x" * 200_000 + b"\n", "El .csv no tiene un formato válido"),
+    ("a.txt", b"x" * (1024 * 1024 + 1), "El archivo supera los 1024 KB"),
 ])
 def test_archivos_invalidos(nombre, contenido, mensaje):
     with pytest.raises(ValueError, match=mensaje):
