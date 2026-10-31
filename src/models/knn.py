@@ -29,6 +29,8 @@ from src.config import cargar_params
 from src.models.experiments import modelos, vectorizador
 from src.nlp.preprocessing import TextPreprocessor
 
+LOTE = 256
+
 
 def crear_knn(
     params: dict | None = None,
@@ -88,23 +90,26 @@ def top_k(modelo: Pipeline, textos, k: int = 5) -> list[list[tuple[str, float]]]
     (por ejemplo 0), por la distancia a su fragmento más cercano. Así las
     candidatas extra son las canciones más parecidas, no unas al azar.
     """
-    probabilidades = modelo.predict_proba(textos)
-    clases = modelo.classes_
-    vectores = modelo[:-1].transform(textos)
     knn = modelo.named_steps["modelo"]
-    # Distancia a TODOS los fragmentos del catálogo, de cerca a lejos.
-    distancias, indices = knn.kneighbors(vectores, n_neighbors=knn.n_samples_fit_)
-    # _y: atributo interno de sklearn con el índice de clase de cada fragmento
-    # guardado (no hay uno público equivalente).
-    etiqueta_de = knn._y
+    clases = modelo.classes_
+    # El preprocesamiento se hace una sola vez: spaCy es lo más lento de todo el camino.
+    vectores = modelo[:-1].transform(textos)
+    probabilidades = knn.predict_proba(vectores)
+    # _fit_X y _y: atributos internos de sklearn con los vectores del catálogo y el índice
+    # de clase de cada uno (no hay equivalentes públicos).
+    catalogo, etiqueta_de = knn._fit_X, knn._y
 
     resultado = []
-    for fila, dist, idx in zip(probabilidades, distancias, indices, strict=True):
-        mas_cercana = np.full(len(clases), np.inf)
-        for d, i in zip(dist, idx, strict=True):
-            c = etiqueta_de[i]
-            mas_cercana[c] = min(mas_cercana[c], d)
-        # lexsort ordena por la última clave primero: probabilidad desc, distancia asc.
-        orden = np.lexsort((mas_cercana, -fila))[:k]
-        resultado.append([(clases[i], float(fila[i])) for i in orden])
+    # Por lotes: la matriz de similitudes con el catálogo completo no cabría en memoria.
+    for inicio in range(0, vectores.shape[0], LOTE):
+        lote = vectores[inicio:inicio + LOTE]
+        # Los vectores TF-IDF ya están normalizados: el producto es la similitud coseno.
+        similitudes = (catalogo @ lote.T).toarray()
+        mas_parecida = np.zeros((len(clases), lote.shape[0]))
+        np.maximum.at(mas_parecida, etiqueta_de, similitudes)
+        filas = probabilidades[inicio:inicio + LOTE]
+        for fila, parecido in zip(filas, mas_parecida.T, strict=True):
+            # lexsort ordena por la última clave primero: probabilidad y luego parecido.
+            orden = np.lexsort((-parecido, -fila))[:k]
+            resultado.append([(clases[i], float(fila[i])) for i in orden])
     return resultado

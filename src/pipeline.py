@@ -22,6 +22,7 @@ from sklearn.pipeline import Pipeline
 
 from src.config import RAIZ, cargar_params
 from src.models.experiments import experimentar, modelos, pipeline_ganador, vectorizador
+from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 from src.nlp.preprocessing import TextPreprocessor
 
 MODELO_PATH = RAIZ / "models" / "model.joblib"
@@ -114,6 +115,17 @@ def evaluar(pipeline: Pipeline, prueba: pd.DataFrame, catalogo: dict[str, dict])
     }
 
 
+def medir_lineas_base(
+    train: pd.DataFrame, test: pd.DataFrame, catalogo: dict[str, dict]
+) -> dict[str, dict]:
+    """Las líneas base con la misma prueba y las mismas métricas que el modelo."""
+    x, y = train["fragmento"].tolist(), train["etiqueta"].tolist()
+    return {
+        "siempre_la_misma": evaluar(siempre_la_misma_cancion().fit(x, y), test, catalogo),
+        "busqueda_literal": evaluar(BusquedaLiteral().fit(x, y), test, catalogo),
+    }
+
+
 def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, dict]:
     """Devuelve (artefacto para model.joblib, métricas para metrics.json)."""
     params = params or cargar_params()
@@ -154,6 +166,7 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         "canciones": len(catalogo),
         "fragmentos": {"train": len(train), "test": len(test)},
         "prueba_limpia": evaluar(pipeline, test, catalogo),
+        "lineas_base": medir_lineas_base(train, test, catalogo),
         "variantes": variantes,
     }
     return artefacto, metricas
