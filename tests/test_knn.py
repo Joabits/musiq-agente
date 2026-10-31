@@ -3,7 +3,8 @@ import pickle
 import pytest
 
 from backend.app.prediccion import Predictor
-from src.models.comparar_knn import evaluar
+from src.config import cargar_params
+from src.models.comparar_knn import cargar_particiones, evaluar, main
 from src.models.datos_ejemplo import (
     cargar_fragmentos,
     etiqueta,
@@ -125,3 +126,54 @@ def test_predictor_con_k_1_ordena_las_candidatas_por_parecido(datos):
     resultado = predictor.predecir(texto)
     esperadas = [separar_etiqueta(e)[0] for e, _ in top_k(pipeline, [texto])[0]]
     assert [c["titulo"] for c in resultado["candidatas"]] == esperadas
+
+
+# --- De dónde salen los datos -----------------------------------------------
+
+def test_sin_catalogo_real_compara_con_las_canciones_de_ejemplo():
+    params = cargar_params()
+    params["entrenamiento"]["datos"] = "data/processed/no-existe.csv"
+    x_ent, x_pru, y_ent, y_pru, origen = cargar_particiones(params)
+    assert origen == "ejemplo"
+    assert len(x_ent) == len(y_ent) and len(x_pru) == len(y_pru)
+    assert len(set(y_ent)) == 10
+
+
+def test_con_catalogo_real_usa_la_particion_del_entrenamiento(tmp_path):
+    ruta = tmp_path / "fragmentos.csv"
+    ruta.write_text(
+        "titulo,artista,fragmento,particion\n"
+        "Una,Ana,la luna sale temprano,train\n"
+        "Una,Ana,la luna se esconde,test\n"
+        "Dos,Beto,el tren no se detiene,train\n"
+        "Dos,Beto,el tren sigue de largo,test\n",
+        encoding="utf-8",
+    )
+    params = cargar_params()
+    params["entrenamiento"]["datos"] = str(ruta)
+    x_ent, x_pru, y_ent, y_pru, origen = cargar_particiones(params)
+    assert origen == "reales"
+    assert x_ent == ["la luna sale temprano", "el tren no se detiene"]
+    assert x_pru == ["la luna se esconde", "el tren sigue de largo"]
+    assert y_pru == ["Una — Ana", "Dos — Beto"]
+
+
+def test_main_compara_con_el_catalogo_real(tmp_path, monkeypatch):
+    filas = ["titulo,artista,fragmento,particion"]
+    for c, palabra in enumerate(("luna", "tren", "barca", "faro")):
+        for i in range(8):
+            particion = "test" if i >= 6 else "train"
+            filas.append(f"Tema {c},Autor {c // 2},canto {palabra} {palabra} verso {i},{particion}")
+    ruta = tmp_path / "fragmentos.csv"
+    ruta.write_text("\n".join(filas) + "\n", encoding="utf-8")
+    params = cargar_params()
+    params["entrenamiento"]["datos"] = str(ruta)
+    params["vectorizador"]["max_df"] = 1.0
+    monkeypatch.setattr("src.models.comparar_knn.cargar_params", lambda: params)
+    monkeypatch.setattr("src.models.knn.cargar_params", lambda: params)
+    monkeypatch.setattr("src.models.comparar_knn.RUTA_RESULTADOS", tmp_path / "res.json")
+    resultados = main()
+    assert resultados["datos"]["origen"] == "reales"
+    assert resultados["datos"]["canciones"] == 4
+    assert resultados["prueba"]["KNN"]["top1"] == 100.0
+    assert (tmp_path / "res.json").exists()
