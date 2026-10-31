@@ -40,7 +40,8 @@ Rama `backend1-fernando-angulo` · detalle técnico en
 - **Machine learning:** KNN con TF-IDF y distancia coseno, ajuste con validación
   cruzada, top-5 y frase más parecida; líneas base (siempre la misma canción y
   búsqueda literal); comparación y análisis de errores.
-- **Pull requests:** [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2)
+- **Pull requests:** [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2),
+  [#4](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/4)
 - **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
   `Co-Authored-By: Claude`.
 
