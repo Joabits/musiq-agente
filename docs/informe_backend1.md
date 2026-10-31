@@ -137,13 +137,17 @@ Código: `backend/app/historial/`, `backend/app/routers/historial.py`. Pruebas: 
 
 - La lógica (`servicio.py`) está separada de los endpoints: la predicción
   llama a `guardar_busqueda()` directamente y se prueba sin HTTP.
+- `/api/predict` y `/api/predict/batch` guardan cada búsqueda con
+  `registrar_busqueda()` y devuelven `busqueda_id`. **Si Postgres está caído la
+  búsqueda responde igual** con `busqueda_id: null`, porque buscar no necesita
+  cuenta. Cuentas e historial responden 503 con un mensaje claro, no 500.
 - La respuesta **se puede cambiar** (PUT reemplaza, no agrega otra).
 - Si se responde una búsqueda **de otro usuario**, la API devuelve el mismo
   404 que si no existiera: no revela qué ids existen.
 - El resumen («5 búsquedas · 4 con respuesta · 3 acertó») siempre es del
   historial completo, aunque la lista esté filtrada.
 - `acierto_con_usuarios_reales()` calcula la tarjeta «Con usuarios reales» del
-  panel de métricas, total y por origen. Sin respuestas devuelve `None`, no
+  panel de métricas (campo `usuarios_reales` de `GET /api/metrics`), total y por origen. Sin respuestas devuelve `None`, no
   0 %: «sin datos» no es «0 % de acierto».
 
 ## 5. Documentación de endpoints
@@ -182,9 +186,11 @@ Reproducir: `python -m src.models.comparar_knn`
 
 **Por qué KNN es adecuado:** el usuario escribe un pedazo de una letra que
 sí está en el catálogo, así que buscar el fragmento más parecido es
-exactamente el problema. Además da directamente la «frase que más se
-parece» (el vecino más cercano) y su similitud, que muestra la pantalla de
-resultado.
+exactamente el problema.
+
+**Integración:** el pipeline tiene los pasos `prep` (`TextPreprocessor`), `tfidf`
+y `modelo`, el formato que espera `models/model.joblib`. Sus parámetros salen de
+`params.yaml`, y la grilla de k y pesos es la misma de `src/models/experiments.py`.
 
 **Por qué distancia coseno:** compara la dirección de los vectores y no su
 largo, así un fragmento de 4 palabras puede parecerse a uno de 6.
@@ -193,6 +199,7 @@ largo, así un fragmento de 4 palabras puede parecerse a uno de 6.
 vecinos; con k = 1 habría una sola candidata. Las canciones se ordenan por
 probabilidad y, a igual probabilidad, por la distancia a su fragmento más
 cercano, así las candidatas extra son las más parecidas y no unas al azar.
+`Predictor.predecir` usa el mismo criterio al responder en `/api/predict`.
 
 ### 6.2 Líneas base
 
@@ -208,56 +215,79 @@ Mientras no exista el catálogo real se usan **10 canciones inventadas**
 autor), dos por artista para medir el acierto de artista. Cada verso se
 corta en ventanas de 6 palabras que avanzan de a 2 (130 fragmentos).
 
-- División entrenamiento / prueba 75 / 25, **estratificada** y con
-  **semilla 42**. La prueba no se usa para ajustar nada.
-- Ajuste de hiperparámetros con **validación cruzada estratificada de 3
-  pliegues** sobre entrenamiento: k ∈ {1, 3, 5, 7, 9}, pesos ∈ {uniform,
-  distance}, n-gramas ∈ {(1,1), (1,2)}.
+- División entrenamiento / prueba 80 / 20 (`params.yaml`), **estratificada** y
+  con **semilla 42**: 104 fragmentos para entrenar y 26 para probar. La prueba no
+  se usa para ajustar nada.
+- Ajuste de hiperparámetros con **validación cruzada estratificada de 5
+  pliegues** sobre entrenamiento: k ∈ {1, 3, 5, 10}, pesos ∈ {uniform, distance},
+  n-gramas ∈ {(1,1), (1,2)}.
 - **Fuga de datos detectada:** con ventanas que avanzan de a 1 palabra, un
   fragmento de prueba comparte 5 de sus 6 palabras con uno de
-  entrenamiento y el acierto subía artificialmente a 94,6 %. Por eso se usa
-  paso 2.
+  entrenamiento y el acierto subía artificialmente a 94,6 % (medido con la primera
+  versión, sin `TextPreprocessor`). Por eso se usa paso 2.
 
 ### 6.4 Resultados en prueba (datos de ejemplo)
 
-Mejores parámetros: k = 1, pesos uniformes, unigramas · acierto en
-validación cruzada 53,6 %.
+Preprocesamiento de `params.yaml` (lematización y solo muletillas). Mejores
+parámetros: k = 1, pesos uniformes, unigramas · acierto en validación cruzada
+68,3 %.
 
 | Modelo | Top-1 | Top-5 | Artista |
 |---|---|---|---|
-| Siempre la misma canción | 15,2 % | 60,6 % | 27,3 % |
-| Búsqueda literal | 72,7 % | 84,8 % | 78,8 % |
-| **KNN** | **72,7 %** | **84,8 %** | 75,8 % |
+| Siempre la misma canción | 15,4 % | 61,5 % | 26,9 % |
+| Búsqueda literal | 73,1 % | 84,6 % | 76,9 % |
+| **KNN** | **69,2 %** | **84,6 %** | 73,1 % |
 
-**Interpretación:** KNN supera ampliamente al piso, así que aporta. Con
-texto limpio y solo 10 canciones **empata con la búsqueda literal**: en un
-catálogo tan chico casi no hay palabras compartidas entre canciones, que es
-justo donde TF-IDF ayuda (baja el peso de «amor», «noche», «corazón»). La
-comparación se debe repetir con el catálogo real y con las pruebas con
-ruido y con micrófono. Con 10 canciones el top-5 del piso (60,6 %) es alto
-porque 5 de 10 es la mitad del catálogo.
+**Interpretación:** KNN supera ampliamente al piso, pero con estos datos **no
+supera a la búsqueda literal**. La diferencia es de 1 fragmento de 26, así que
+con tan pocos datos no permite concluir que uno sea mejor que el otro. Falta
+repetir la comparación con el catálogo real y con las pruebas con ruido y con
+micrófono, que es donde se espera que TF-IDF aporte; hasta medirlo es una
+hipótesis. Con 10 canciones el top-5 del piso es alto porque 5 de 10 es la mitad
+del catálogo.
 
 ### 6.5 Análisis de errores de KNN
 
-| Fragmento | Real | Predicha | Causa |
-|---|---|---|---|
-| contando las olas que no van | Faro de Papel | Bailando Contigo | Coincide por palabras vacías («las», «que», «no»): falta el paso de **stop words** |
-| la escondí debajo de mi cama | Caja Azul | Río Abajo | Igual: «de», «mi», «la» pesan más que las palabras propias |
-| pero hoy me quedo pensando en | Domingo Gris | Luna Tardía | Palabras vacías y del mismo estilo («hoy», «me») |
-| lleva tu nombre pintado en el | Corazón de Tren | Domingo Gris | «tu nombre» aparece en otra canción del **mismo artista**: el artista sí acierta |
-| Camino descalzo por la avenida | Calle de Arena | Río Abajo | El verso tiene 5 palabras y genera un solo fragmento, que cayó entero en prueba: el catálogo no tiene nada de esa línea |
+KNN falla en **8 de los 26** fragmentos de prueba:
 
-Conclusiones: (1) cuatro de los cinco errores se explican por palabras
-vacías, lo que justifica el paso de stop words; (2) la fragmentación debe
-asegurar que cada verso tenga representación en el catálogo.
+| Fragmento | Real | Predicha |
+|---|---|---|
+| contando las olas que no van | Faro de Papel | Luna Tardía |
+| olas que no van a volver | Faro de Papel | Luna Tardía |
+| la escondí debajo de mi cama | Caja Azul | Calle de Arena |
+| la abro despacio y vuelve la | Caja Azul | Río Abajo |
+| y un plato de pescado para | Calle de Arena | Ventanas Abiertas |
+| me espera con la mesa servida | Calle de Arena | Río Abajo |
+| lleva tu nombre pintado en el | Corazón de Tren | Domingo Gris (mismo artista) |
+| pero hoy me quedo pensando en | Domingo Gris | Luna Tardía |
+
+**Hipótesis:** con k = 1 decide un solo vecino, y varios de estos fragmentos
+tienen muchas palabras comunes («que», «no», «de», «me»), que pueden acercarlos a
+otra canción.
+
+**La hipótesis se probó y no se confirmó** quitando las palabras comunes con la
+lista de spaCy, sobre la misma división:
+
+| Reducción | Stop words | Validación cruzada | Top-1 en prueba | Top-5 en prueba |
+|---|---|---|---|---|
+| Lematización | Muletillas | 68,3 % | 69,2 % | 84,6 % |
+| Lematización | spaCy + muletillas | 66,5 % | 69,2 % | 84,6 % |
+| Stemming | Muletillas | 70,3 % | 69,2 % | 84,6 % |
+| Stemming | spaCy + muletillas | 66,5 % | 73,1 % | 92,3 % |
+
+Quitarlas baja el acierto en validación cruzada en los dos casos, y en prueba las
+diferencias son de 1 fragmento o de un solo cruce. Con 10 canciones no se puede
+afirmar que la lista de spaCy ayude. Es coherente con la decisión del prototipo de
+quitar solo muletillas, porque palabras como «yo» o «se» ayudan a reconocer la
+frase. La elección final sale de los experimentos con el catálogo real.
 
 ---
 
 ## 7. Pruebas automatizadas
 
-82 pruebas con pytest (`python -m pytest -q`), sin Docker: las de base de
-datos y endpoints usan SQLite en memoria. Además se verificó el flujo
-completo contra el PostgreSQL real de Docker.
+Pruebas con pytest (`python -m pytest -q`), sin Docker: las de base de datos y
+endpoints usan SQLite en memoria. Además se verificó el flujo completo contra el
+PostgreSQL real de Docker.
 
 | Archivo | Qué cubre |
 |---|---|
@@ -265,7 +295,8 @@ completo contra el PostgreSQL real de Docker.
 | `test_modelos.py` | Correo único, restricciones, borrado en cascada |
 | `test_auth.py` | Hash con sal, registro, login, token vencido, alterado o con otra clave |
 | `test_historial.py` | Filtros, paginación, resumen, respuesta ajena, métrica con usuarios reales |
-| `test_knn.py`, `test_lineas_base.py` | Predicción, formato para la API, top-5, serialización, líneas base |
+| `test_integracion.py` | De punta a punta: búsqueda, historial, «¿Era esta?», métricas, y la API con la base caída |
+| `test_knn.py`, `test_lineas_base.py` | Pasos del pipeline, top-5, serialización, KNN dentro de `Predictor`, líneas base |
 
 ## 8. Uso de asistentes de IA
 
