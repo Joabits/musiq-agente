@@ -23,10 +23,10 @@ def nueva_busqueda(**cambios):
     datos = dict(
         fragmento="y aunque se apague la noche",
         origen="texto",
-        cancion="Canción A",
+        titulo="Canción A",
         artista="Artista A",
         probabilidad=0.82,
-        candidatas=[{"cancion": "Canción B", "artista": "Artista B", "probabilidad": 0.11}],
+        candidatas=[{"titulo": "Canción B", "artista": "Artista B", "probabilidad": 0.11}],
         modelo="knn",
     )
     datos.update(cambios)
@@ -42,7 +42,7 @@ def test_guarda_busqueda_de_un_usuario(db):
     guardada = db.query(Busqueda).one()
     assert guardada.usuario.correo == "f@ejemplo.com"
     assert guardada.respuesta is None  # sin responder
-    assert guardada.candidatas[0]["cancion"] == "Canción B"
+    assert guardada.candidatas[0]["titulo"] == "Canción B"
     assert guardada.creado_en is not None
 
 

@@ -4,12 +4,16 @@ Está separada de los endpoints para que la predicción (api de Victor) pueda
 llamar a `guardar_busqueda` directamente, y para probarla sin HTTP.
 """
 
+import logging
 from datetime import UTC, datetime
 
 from sqlalchemy import Select, case, func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.db.modelos import Busqueda, Usuario
+
+log = logging.getLogger(__name__)
 
 # Filtros de la pantalla "Tu historial": por origen o por respuesta.
 FILTROS = ("todas", "texto", "voz", "archivo", "acerto", "no_era", "sin_responder")
@@ -21,30 +25,46 @@ def guardar_busqueda(
     usuario: Usuario | None,
     fragmento: str,
     origen: str,
+    modelo: str,
     resultado: dict,
 ) -> Busqueda:
     """Guarda una búsqueda con el resultado del modelo.
 
-    `resultado` es lo que devuelve la predicción:
-        {"cancion", "artista", "probabilidad", "modelo",
-         "frase_coincidente" (opcional), "candidatas" (opcional)}
+    `resultado` es lo que devuelve Predictor.predecir:
+        {"titulo", "artista", "probabilidad",
+         "frase" (opcional), "candidatas" (opcional)}
     Sin usuario también se guarda: sirve para las métricas.
     """
     busqueda = Busqueda(
         usuario_id=usuario.id if usuario else None,
         fragmento=fragmento,
         origen=origen,
-        cancion=resultado["cancion"],
+        titulo=resultado["titulo"],
         artista=resultado["artista"],
-        probabilidad=resultado["probabilidad"],
-        modelo=resultado["modelo"],
-        frase_coincidente=resultado.get("frase_coincidente"),
+        # predict_proba puede dar 1.0000000000000002 y la base exige un máximo de 1.
+        probabilidad=min(resultado["probabilidad"], 1.0),
+        modelo=modelo,
+        frase=resultado.get("frase"),
         candidatas=resultado.get("candidatas", []),
     )
     db.add(busqueda)
     db.commit()
     db.refresh(busqueda)
     return busqueda
+
+
+def registrar_busqueda(db: Session, **datos) -> int | None:
+    """Guarda la búsqueda y devuelve su id, o None si falla la base de datos.
+
+    Buscar no necesita cuenta ni historial: si Postgres está caído, el usuario igual
+    recibe su canción y solo se pierde el registro.
+    """
+    try:
+        return guardar_busqueda(db, **datos).id
+    except SQLAlchemyError:
+        db.rollback()
+        log.exception("No se pudo guardar la búsqueda en el historial")
+        return None
 
 
 def _aplicar_filtro(consulta: Select, filtro: str) -> Select:

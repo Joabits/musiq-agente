@@ -3,7 +3,8 @@
 Uso (desde la raíz del proyecto):
     python -m src.models.comparar_knn
 
-1. División entrenamiento / prueba estratificada con semilla fija (75 / 25).
+1. División entrenamiento / prueba estratificada con la semilla y el tamaño de
+   params.yaml.
 2. Ajuste de k, pesos y n-gramas de KNN con validación cruzada SOLO sobre
    entrenamiento.
 3. Evaluación de los tres modelos sobre prueba: acierto top-1, top-5 y de
@@ -15,10 +16,11 @@ from pathlib import Path
 
 from sklearn.model_selection import train_test_split
 
+from src.config import cargar_params
 from src.models import knn as modelo_knn
 from src.models import lineas_base
 from src.models.datos_ejemplo import cargar_fragmentos, separar_etiqueta
-from src.models.knn import SEMILLA, buscar_hiperparametros
+from src.models.knn import buscar_hiperparametros
 from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 
 RUTA_RESULTADOS = Path(__file__).resolve().parents[2] / "resultados" / "knn_vs_lineas_base.json"
@@ -42,23 +44,28 @@ def evaluar(modelo, textos, etiquetas, top_k=lineas_base.top_k) -> dict:
     }
 
 
-def errores(modelo, textos, etiquetas, maximo: int = 5) -> list[dict]:
-    """Ejemplos donde el modelo falla, para el análisis de errores."""
+def errores(modelo, textos, etiquetas) -> list[dict]:
+    """Todos los fragmentos donde el modelo falla, para el análisis de errores."""
     predichas = modelo.predict(textos)
     return [
         {"fragmento": t, "real": e, "predicha": p}
         for t, e, p in zip(textos, etiquetas, predichas, strict=True) if p != e
-    ][:maximo]
+    ]
 
 
 def main() -> dict:
+    datos = cargar_params()["datos"]
     fragmentos, etiquetas, _ = cargar_fragmentos()
     x_ent, x_pru, y_ent, y_pru = train_test_split(
-        fragmentos, etiquetas, test_size=0.25, stratify=etiquetas, random_state=SEMILLA
+        fragmentos,
+        etiquetas,
+        test_size=datos["test_size"],
+        stratify=etiquetas,
+        random_state=datos["semilla"],
     )
 
     busqueda = buscar_hiperparametros(x_ent, y_ent)
-    knn = busqueda.best_estimator_  # GridSearchCV ya lo reentrena con todo el entrenamiento
+    knn = busqueda["pipeline"]
     modelos = {
         "Siempre la misma canción": (
             siempre_la_misma_cancion().fit(x_ent, y_ent), lineas_base.top_k
@@ -72,8 +79,8 @@ def main() -> dict:
             "entrenamiento": len(x_ent),
             "prueba": len(x_pru),
         },
-        "knn_mejores_parametros": {k: str(v) for k, v in busqueda.best_params_.items()},
-        "knn_acierto_validacion_cruzada": round(100 * busqueda.best_score_, 1),
+        "knn_mejores_parametros": {k: str(v) for k, v in busqueda["parametros"].items()},
+        "knn_acierto_validacion_cruzada": round(100 * busqueda["top1_cv"], 1),
         "prueba": {nombre: evaluar(m, x_pru, y_pru, f) for nombre, (m, f) in modelos.items()},
         "errores_knn": errores(knn, x_pru, y_pru),
     }

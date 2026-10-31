@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class Candidata(BaseModel):
-    cancion: str
+    titulo: str
     artista: str
     probabilidad: float
 
@@ -17,10 +17,10 @@ class BusquedaPublica(BaseModel):
     id: int
     fragmento: str
     origen: str
-    cancion: str
+    titulo: str
     artista: str
     probabilidad: float
-    frase_coincidente: str | None
+    frase: str | None
     candidatas: list[Candidata]
     modelo: str
     respuesta: bool | None  # True = acertó, False = no era, None = sin responder
