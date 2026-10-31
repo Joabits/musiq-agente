@@ -31,10 +31,13 @@ class Predictor:
         vector = self.pipeline.named_steps["tfidf"].transform([pasos["final"]])
         modelo = self.pipeline.named_steps["modelo"]
         probabilidades = modelo.predict_proba(vector)[0]
+        # Coseno contra todos los fragmentos (vectores TF-IDF ya normalizados). Se calcula
+        # una sola vez: canción por canción tardaba unos 100 ms con 500 canciones.
+        similitudes = (self.vectores @ vector.T).toarray().ravel()
         # KNN da 0 a las canciones que no están entre sus vecinos: a igual probabilidad
         # van primero las de la frase más parecida, no unas al azar.
-        parecido = [self._similitudes(vector, clase).max() for clase in modelo.classes_]
-        orden = np.lexsort((-np.asarray(parecido), -probabilidades))[:CANDIDATAS]
+        parecido = [similitudes[self._indices[clase]].max() for clase in modelo.classes_]
+        orden =np.lexsort((-np.asarray(parecido), -probabilidades))[:CANDIDATAS]
         candidatas = [
             {**self.catalogo[modelo.classes_[i]], "probabilidad": float(probabilidades[i])}
             for i in orden
@@ -43,22 +46,19 @@ class Predictor:
         return {
             **candidatas[0],
             "candidatas": candidatas,
-            "frase": self._frase_mas_parecida(vector, mejor),
+            "frase": self._frase_mas_parecida(similitudes, mejor),
             "confianza_baja": candidatas[0]["probabilidad"] < self.umbral,
             "pasos": pasos,
         }
 
-    def _similitudes(self, vector, etiqueta: str) -> np.ndarray:
-        # Coseno contra los fragmentos de la canción (vectores TF-IDF ya normalizados).
-        return (self.vectores[self._indices[etiqueta]] @ vector.T).toarray().ravel()
-
-    def _frase_mas_parecida(self, vector, etiqueta: str) -> str | None:
+    def _frase_mas_parecida(self, similitudes: np.ndarray, etiqueta: str) -> str | None:
         # Naive Bayes no da la frase: se busca el fragmento de entrenamiento más
         # cercano de la canción elegida.
-        similitudes = self._similitudes(vector, etiqueta)
-        if not similitudes.any():
+        indices = self._indices[etiqueta]
+        de_la_cancion = similitudes[indices]
+        if not de_la_cancion.any():
             return None
-        return self.fragmentos[self._indices[etiqueta][similitudes.argmax()]]
+        return self.fragmentos[indices[de_la_cancion.argmax()]]
 
 
 def predictor_cargado(request: Request) -> Predictor:
