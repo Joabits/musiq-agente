@@ -64,6 +64,9 @@ def test_sin_modelo_predict_responde_503(monkeypatch, tmp_path):
     monkeypatch.setenv("MODELO_PATH", str(tmp_path / "no-existe.joblib"))
     with TestClient(app) as c:
         assert c.post("/api/predict", json={"texto": "una frase cualquiera"}).status_code == 503
+        archivo = {"archivo": ("frases.txt", "una frase cualquiera")}
+        assert c.post("/api/predict/batch", files=archivo).status_code == 503
+        assert c.get("/api/catalogo").status_code == 503
         assert c.get("/api/health").json()["modelo"] is None
 
 
@@ -112,3 +115,36 @@ def test_batch_csv_con_un_campo_enorme_es_422(cliente):
     contenido = b"texto\n" + b"x" * 200_000 + b"\n"
     respuesta = cliente.post("/api/predict/batch", files={"archivo": ("frases.csv", contenido)})
     assert respuesta.status_code == 422
+
+
+@pytest.mark.parametrize(("texto", "mensaje"), [
+    ("", "El texto está vacío"),
+    ("te quiero", "Escribe al menos 3 palabras"),
+    ("🔥 🔥 🔥", "Escribe al menos 3 palabras"),
+    ("amor " * 201, "El texto supera los 1000 caracteres"),
+])
+def test_predict_rechaza_textos_invalidos_con_422(cliente, texto, mensaje):
+    respuesta = cliente.post("/api/predict", json={"texto": texto})
+    assert (respuesta.status_code, respuesta.json()["detail"]) == (422, mensaje)
+
+
+def test_predict_acepta_texto_dictado_por_voz(cliente):
+    respuesta = cliente.post("/api/predict", json={"texto": "río de cristal", "origen": "voz"})
+    assert respuesta.status_code == 200
+
+
+@pytest.mark.parametrize(("nombre", "contenido", "mensaje"), [
+    ("frases.pdf", b"una frase cualquiera", "El archivo debe ser .csv o .txt"),
+    ("frases.txt", "canción de amor".encode("latin-1"), "El archivo debe estar en UTF-8"),
+    ("frases.txt", b"\n\n", "El archivo no tiene fragmentos"),
+    ("frases.txt", b"una frase cualquiera\n" * 501, "El archivo supera las 500 filas"),
+])
+def test_batch_rechaza_archivos_invalidos_con_422(cliente, nombre, contenido, mensaje):
+    respuesta = cliente.post("/api/predict/batch", files={"archivo": (nombre, contenido)})
+    assert (respuesta.status_code, respuesta.json()["detail"]) == (422, mensaje)
+
+
+def test_batch_marca_la_confianza_baja(cliente):
+    archivo = {"archivo": ("frases.txt", "xyz qwerty asdf\n")}
+    fila = cliente.post("/api/predict/batch", files=archivo).json()["filas"][0]
+    assert (fila["estado"], fila["error"]) == ("confianza_baja", None)
