@@ -90,7 +90,7 @@ pytest
 Desde la raíz del repositorio, con el entorno activado:
 
 ```bash
-python -m src.modelo_provisional   # mientras no exista el modelo real
+python -m src.pipeline --rapido   # entrena en segundos; sin --rapido corre los experimentos
 uvicorn backend.app.main:app --reload
 ```
 

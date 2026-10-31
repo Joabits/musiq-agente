@@ -48,6 +48,12 @@ experimentos:
   scoring: accuracy          # acierto top-1
   ngram_ranges: [[1, 1], [1, 2]]
 
+entrenamiento:
+  datos: data/processed/fragmentos.csv   # columnas titulo, artista, fragmento y particion
+  rapido:                    # --rapido: sin experimentos, con nlp y vectorizador de arriba
+    modelo: naive_bayes
+    parametros: {alpha: 0.1}
+
 api:
   min_palabras: 3
   max_caracteres: 1000
