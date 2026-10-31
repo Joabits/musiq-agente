@@ -9,7 +9,12 @@ from backend.app.auth.dependencias import UsuarioOpcional
 from backend.app.db.conexion import SesionDB
 from backend.app.historial.servicio import registrar_busqueda
 from backend.app.prediccion import PredictorCargado
-from backend.app.validaciones import error_del_archivo, error_del_texto, leer_fragmentos
+from backend.app.validaciones import (
+    BYTES_MAXIMOS,
+    error_del_archivo,
+    error_del_texto,
+    leer_fragmentos,
+)
 
 router = APIRouter(prefix="/api", tags=["Predicción"])
 
@@ -86,7 +91,8 @@ def predecir_archivo(
     if error := error_del_archivo(archivo.filename):
         raise _invalido(error)
     try:
-        fragmentos = leer_fragmentos(archivo.filename, archivo.file.read())
+        # Basta un byte más que el límite para saber que lo supera.
+        fragmentos = leer_fragmentos(archivo.filename, archivo.file.read(BYTES_MAXIMOS + 1))
     except ValueError as e:
         raise _invalido(str(e)) from None
     filas = []

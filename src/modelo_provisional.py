@@ -56,6 +56,15 @@ def etiqueta(titulo: str, artista: str) -> str:
     return f"{titulo} — {artista}"
 
 
+def datos_de_ejemplo() -> list[dict]:
+    """Las canciones de ejemplo con el formato de los datos de entrenamiento."""
+    return [
+        {"titulo": titulo, "artista": artista, "fragmento": fragmento}
+        for titulo, artista, partes in CANCIONES
+        for fragmento in partes
+    ]
+
+
 def entrenar_provisional() -> dict:
     fragmentos, etiquetas, catalogo = [], [], {}
     for titulo, artista, partes in CANCIONES:
