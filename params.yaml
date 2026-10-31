@@ -1,0 +1,62 @@
+# Parámetros del proyecto: datos, NLP, vectorizador, modelos, experimentos y API.
+# Lo leen el entrenamiento (python -m src.pipeline) y la API con src.config.cargar_params().
+# Cada dueño ajusta su sección en su propio pull request.
+
+datos:
+  catalogo: 500              # canciones más vistas que entran al catálogo (= clases)
+  lineas_por_fragmento: 2
+  min_fragmentos: 10         # canciones con menos fragmentos distintos se descartan
+  test_size: 0.2             # 80 / 20 dentro de cada canción
+  semilla: 42
+
+nlp:
+  reduccion: lema            # lema (spaCy) | stem (Snowball)
+  stopwords: muletillas      # muletillas | spacy (lista de spaCy + muletillas)
+  muletillas:                # ruido del dominio que no identifica una canción
+    - ah
+    - ay
+    - eh
+    - ey
+    - hey
+    - mmm
+    - oh
+    - ooh
+    - uh
+    - uoh
+    - wo
+    - woh
+    - yeah
+    - yeh
+
+vectorizador:
+  analyzer: word             # word | char_wb (n-gramas de caracteres para la voz)
+  ngram_range: [1, 2]
+  max_features: 20000
+  min_df: 1
+  max_df: 0.5
+  sublinear_tf: true
+
+modelos:
+  knn:
+    k: [1, 3, 5, 10]
+    weights: [uniform, distance]
+  nb:
+    alpha: [0.01, 0.1, 0.5, 1.0]
+
+experimentos:
+  cv: 5                      # StratifiedKFold por canción
+  scoring: accuracy          # acierto top-1
+  ngram_ranges: [[1, 1], [1, 2]]
+
+entrenamiento:
+  datos: data/processed/fragmentos.csv   # columnas titulo, artista, fragmento y particion
+  rapido:                    # --rapido: sin experimentos, con nlp y vectorizador de arriba
+    modelo: naive_bayes
+    parametros: {alpha: 0.1}
+
+api:
+  min_palabras: 3
+  max_caracteres: 1000
+  umbral_confianza_baja: 0.3 # provisional: se ajusta con los resultados de validación
+  max_filas_archivo: 500
+  max_kb_archivo: 1024
