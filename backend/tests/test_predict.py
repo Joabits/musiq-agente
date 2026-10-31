@@ -67,14 +67,14 @@ def test_sin_modelo_predict_responde_503(monkeypatch, tmp_path):
         assert c.get("/api/health").json()["modelo"] is None
 
 
-def test_batch_txt_con_una_fila_vacia(cliente):
-    contenido = "guardé tu risa en una caja azul\n\nel tren de medianoche no se detiene\n"
+def test_batch_txt_informa_las_filas_con_error(cliente):
+    contenido = "guardé tu risa en una caja azul\n\nte quiero\nel tren de medianoche no para\n"
     respuesta = cliente.post("/api/predict/batch", files={"archivo": ("frases.txt", contenido)})
     assert respuesta.status_code == 200
     datos = respuesta.json()
     assert (datos["total"], datos["encontradas"], datos["con_error"]) == (3, 2, 1)
     assert datos["filas"][0]["titulo"] == "Ventana Azul"
-    assert datos["filas"][1]["error"] == "Fila vacía"
+    assert (datos["filas"][1]["fila"], datos["filas"][1]["estado"]) == (3, "error")
     assert datos["filas"][2]["titulo"] == "Tren de Medianoche"
 
 

@@ -1,14 +1,12 @@
 """POST /api/predict: identifica la canción de un fragmento, o de varios desde un archivo."""
 
-import csv
-import io
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
 from backend.app.prediccion import PredictorCargado
+from backend.app.validaciones import error_del_archivo, error_del_texto, leer_fragmentos
 
 router = APIRouter(prefix="/api", tags=["Predicción"])
 
@@ -51,32 +49,35 @@ class ResultadoArchivo(BaseModel):
     filas: list[FilaArchivo]
 
 
+def _invalido(mensaje: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, mensaje)
+
+
 @router.post("/predict", response_model=Prediccion)
 def predecir(consulta: Consulta, predictor: PredictorCargado) -> dict:
+    if error := error_del_texto(consulta.texto):
+        raise _invalido(error)
     return predictor.predecir(consulta.texto)
-
-
-def leer_fragmentos(nombre: str, contenido: bytes) -> list[str]:
-    """Un fragmento por línea en un .txt, o la columna «texto» de un .csv."""
-    texto = contenido.decode("utf-8-sig")
-    if Path(nombre).suffix.lower() == ".csv":
-        lector = csv.DictReader(io.StringIO(texto))
-        if "texto" not in (lector.fieldnames or []):
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "El .csv necesita una columna «texto»"
-            )
-        return [fila["texto"] or "" for fila in lector]
-    return texto.splitlines()
 
 
 @router.post("/predict/batch", response_model=ResultadoArchivo)
 def predecir_archivo(archivo: UploadFile, predictor: PredictorCargado) -> dict:
-    """Busca cada fragmento del archivo. Una fila con error no detiene a las demás."""
+    """Busca cada fragmento del archivo.
+
+    422 solo si el archivo entero no sirve; una fila con error se informa en la
+    respuesta y no detiene a las demás.
+    """
+    if error := error_del_archivo(archivo.filename):
+        raise _invalido(error)
+    try:
+        fragmentos = leer_fragmentos(archivo.filename, archivo.file.read())
+    except ValueError as e:
+        raise _invalido(str(e)) from None
     filas = []
-    for numero, fragmento in enumerate(leer_fragmentos(archivo.filename, archivo.file.read()), 1):
+    for numero, fragmento in fragmentos:
         fragmento = fragmento.strip()
-        if not fragmento:
-            filas.append({"fila": numero, "texto": "", "estado": "error", "error": "Fila vacía"})
+        if error := error_del_texto(fragmento):
+            filas.append({"fila": numero, "texto": fragmento, "estado": "error", "error": error})
             continue
         resultado = predictor.predecir(fragmento)
         filas.append({

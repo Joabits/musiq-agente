@@ -52,3 +52,4 @@ api:
   min_palabras: 3
   max_caracteres: 1000
   umbral_confianza_baja: 0.3 # provisional: se ajusta con los resultados de validación
+  max_filas_archivo: 500
