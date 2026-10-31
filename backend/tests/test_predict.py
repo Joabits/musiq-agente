@@ -1,0 +1,108 @@
+"""Endpoints que usan el modelo provisional: predict, batch, catálogo, métricas y health."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
+from src.modelo_provisional import entrenar_provisional
+from src.pipeline import guardar
+
+
+@pytest.fixture(scope="module")
+def ruta_modelo(tmp_path_factory):
+    return guardar(entrenar_provisional(), tmp_path_factory.mktemp("modelo") / "model.joblib")
+
+
+@pytest.fixture
+def cliente(monkeypatch, ruta_modelo):
+    monkeypatch.setenv("MODELO_PATH", str(ruta_modelo))
+    with TestClient(app) as c:  # el with ejecuta el lifespan, que carga el modelo
+        yield c
+
+
+def test_predice_la_cancion_del_fragmento(cliente):
+    respuesta = cliente.post("/api/predict", json={"texto": "guardé tu risa en una caja azul"})
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert (datos["titulo"], datos["artista"]) == ("Ventana Azul", "Mara Sol")
+    assert datos["frase"].startswith("guardé tu risa en una caja azul")
+    assert datos["busqueda_id"] is None
+
+
+def test_devuelve_cinco_candidatas_ordenadas(cliente):
+    datos = cliente.post("/api/predict", json={"texto": "el tren no se detiene"}).json()
+    probabilidades = [c["probabilidad"] for c in datos["candidatas"]]
+    assert len(probabilidades) == 5
+    assert probabilidades == sorted(probabilidades, reverse=True)
+    assert datos["candidatas"][0]["titulo"] == datos["titulo"]
+
+
+def test_devuelve_los_pasos_del_preprocesamiento(cliente):
+    respuesta = cliente.post("/api/predict", json={"texto": "[Coro] Sigo bailando yeah"})
+    pasos = respuesta.json()["pasos"]
+    assert pasos["tokens"] == ["sigo", "bailando", "yeah"]
+    assert pasos["final"] == "seguir bailar"
+
+
+def test_sin_palabras_conocidas_no_hay_frase_y_la_confianza_es_baja(cliente):
+    datos = cliente.post("/api/predict", json={"texto": "xyz qwerty asdf"}).json()
+    assert datos["frase"] is None
+    assert datos["confianza_baja"] is True
+
+
+def test_origen_invalido_es_422(cliente):
+    respuesta = cliente.post("/api/predict", json={"texto": "hola", "origen": "fax"})
+    assert respuesta.status_code == 422
+
+
+def test_health_muestra_el_modelo_cargado(cliente):
+    datos = cliente.get("/api/health").json()
+    assert (datos["modelo"], datos["canciones"]) == ("provisional", 6)
+
+
+def test_sin_modelo_predict_responde_503(monkeypatch, tmp_path):
+    monkeypatch.setenv("MODELO_PATH", str(tmp_path / "no-existe.joblib"))
+    with TestClient(app) as c:
+        assert c.post("/api/predict", json={"texto": "una frase cualquiera"}).status_code == 503
+        assert c.get("/api/health").json()["modelo"] is None
+
+
+def test_batch_txt_informa_las_filas_con_error(cliente):
+    contenido = "guardé tu risa en una caja azul\n\nte quiero\nel tren de medianoche no para\n"
+    respuesta = cliente.post("/api/predict/batch", files={"archivo": ("frases.txt", contenido)})
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert (datos["total"], datos["encontradas"], datos["con_error"]) == (3, 2, 1)
+    assert datos["filas"][0]["titulo"] == "Ventana Azul"
+    assert (datos["filas"][1]["fila"], datos["filas"][1]["estado"]) == (3, "error")
+    assert datos["filas"][2]["titulo"] == "Tren de Medianoche"
+
+
+def test_batch_csv_usa_la_columna_texto(cliente):
+    contenido = "id,texto\n1,dibujé tu sombra en la arena\n"
+    datos = cliente.post("/api/predict/batch", files={"archivo": ("frases.csv", contenido)}).json()
+    assert datos["filas"][0]["titulo"] == "Sombra en la Arena"
+
+
+def test_batch_csv_sin_columna_texto_es_422(cliente):
+    archivo = ("frases.csv", "frase\nhola\n")
+    assert cliente.post("/api/predict/batch", files={"archivo": archivo}).status_code == 422
+
+
+def test_catalogo_lista_las_canciones_del_modelo(cliente):
+    datos = cliente.get("/api/catalogo").json()
+    assert datos["total"] == 6
+    assert {"titulo": "Río de Cristal", "artista": "Dúo Brisa"} in datos["canciones"]
+
+
+def test_metrics_sin_entrenamiento_es_404(cliente, monkeypatch, tmp_path):
+    monkeypatch.setenv("METRICAS_PATH", str(tmp_path / "metrics.json"))
+    assert cliente.get("/api/metrics").status_code == 404
+
+
+def test_metrics_devuelve_el_archivo_del_entrenamiento(cliente, monkeypatch, tmp_path):
+    ruta = tmp_path / "metrics.json"
+    ruta.write_text('{"modelo": "knn", "top1": 0.8}', encoding="utf-8")
+    monkeypatch.setenv("METRICAS_PATH", str(ruta))
+    datos = cliente.get("/api/metrics").json()
+    assert datos == {"modelo": "knn", "top1": 0.8, "usuarios_reales": None}
