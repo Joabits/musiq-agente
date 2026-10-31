@@ -13,23 +13,22 @@ def crear_cuenta(cliente, correo="fernando@ejemplo.com"):
     return datos["usuario"]["id"], {"Authorization": f"Bearer {datos['access_token']}"}
 
 
-def resultado(cancion="Canción A", probabilidad=0.82):
+def resultado(titulo="Canción A", probabilidad=0.82):
     return {
-        "cancion": cancion,
+        "titulo": titulo,
         "artista": "Artista A",
         "probabilidad": probabilidad,
-        "modelo": "knn",
-        "frase_coincidente": "y aunque se apague la noche",
-        "candidatas": [{"cancion": "Canción B", "artista": "Artista B", "probabilidad": 0.11}],
+        "frase": "y aunque se apague la noche",
+        "candidatas": [{"titulo": "Canción B", "artista": "Artista B", "probabilidad": 0.11}],
     }
 
 
-def guardar(sesiones, usuario_id, cancion="Canción A", origen="texto"):
+def guardar(sesiones, usuario_id, titulo="Canción A", origen="texto"):
     with sesiones() as db:
         usuario = db.get(Usuario, usuario_id) if usuario_id else None
         return guardar_busqueda(
-            db, usuario=usuario, fragmento=f"fragmento de {cancion}",
-            origen=origen, resultado=resultado(cancion),
+            db, usuario=usuario, fragmento=f"fragmento de {titulo}",
+            origen=origen, modelo="knn", resultado=resultado(titulo),
         ).id
 
 
@@ -57,12 +56,12 @@ def test_historial_requiere_cuenta(cliente):
 
 def test_historial_mas_reciente_primero(cliente, sesiones):
     uid, cabecera = crear_cuenta(cliente)
-    for cancion in ("Primera", "Segunda", "Tercera"):
-        guardar(sesiones, uid, cancion)
+    for titulo in ("Primera", "Segunda", "Tercera"):
+        guardar(sesiones, uid, titulo)
     busquedas = cliente.get("/api/historial", headers=cabecera).json()["busquedas"]
-    assert [b["cancion"] for b in busquedas] == ["Tercera", "Segunda", "Primera"]
+    assert [b["titulo"] for b in busquedas] == ["Tercera", "Segunda", "Primera"]
     assert busquedas[0]["respuesta"] is None
-    assert busquedas[0]["candidatas"][0]["cancion"] == "Canción B"
+    assert busquedas[0]["candidatas"][0]["titulo"] == "Canción B"
 
 
 def test_cada_usuario_ve_solo_su_historial(cliente, sesiones):
@@ -72,7 +71,7 @@ def test_cada_usuario_ve_solo_su_historial(cliente, sesiones):
     guardar(sesiones, uid_b, "De B")
     guardar(sesiones, None, "Sin cuenta")
     busquedas = cliente.get("/api/historial", headers=cabecera_a).json()["busquedas"]
-    assert [b["cancion"] for b in busquedas] == ["De A"]
+    assert [b["titulo"] for b in busquedas] == ["De A"]
 
 
 def test_paginacion(cliente, sesiones):
@@ -81,7 +80,7 @@ def test_paginacion(cliente, sesiones):
         guardar(sesiones, uid, f"Canción {i}")
     datos = cliente.get("/api/historial?limite=2&desde=2", headers=cabecera).json()
     assert datos["total_filtrado"] == 5
-    assert [b["cancion"] for b in datos["busquedas"]] == ["Canción 2", "Canción 1"]
+    assert [b["titulo"] for b in datos["busquedas"]] == ["Canción 2", "Canción 1"]
 
 
 @pytest.mark.parametrize("parametros", ["limite=0", "limite=101", "desde=-1", "filtro=inventado"])

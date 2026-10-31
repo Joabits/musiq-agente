@@ -21,24 +21,25 @@ def guardar_busqueda(
     usuario: Usuario | None,
     fragmento: str,
     origen: str,
+    modelo: str,
     resultado: dict,
 ) -> Busqueda:
     """Guarda una búsqueda con el resultado del modelo.
 
-    `resultado` es lo que devuelve la predicción:
-        {"cancion", "artista", "probabilidad", "modelo",
-         "frase_coincidente" (opcional), "candidatas" (opcional)}
+    `resultado` es lo que devuelve Predictor.predecir:
+        {"titulo", "artista", "probabilidad",
+         "frase" (opcional), "candidatas" (opcional)}
     Sin usuario también se guarda: sirve para las métricas.
     """
     busqueda = Busqueda(
         usuario_id=usuario.id if usuario else None,
         fragmento=fragmento,
         origen=origen,
-        cancion=resultado["cancion"],
+        titulo=resultado["titulo"],
         artista=resultado["artista"],
         probabilidad=resultado["probabilidad"],
-        modelo=resultado["modelo"],
-        frase_coincidente=resultado.get("frase_coincidente"),
+        modelo=modelo,
+        frase=resultado.get("frase"),
         candidatas=resultado.get("candidatas", []),
     )
     db.add(busqueda)

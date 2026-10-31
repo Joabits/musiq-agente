@@ -93,8 +93,8 @@ usuarios                          busquedas
 id            PK                  id                PK
 nombre                            usuario_id        FK → usuarios (NULL = sin cuenta)
 correo        UNIQUE              fragmento, origen (texto | voz | archivo)
-contrasena_hash                   cancion, artista, probabilidad (0–1)
-creado_en                         frase_coincidente, candidatas (JSONB)
+contrasena_hash                   titulo, artista, probabilidad (0–1)
+creado_en                         frase, candidatas (JSONB)
                                   modelo (knn | naive_bayes)
                                   respuesta (TRUE / FALSE / NULL), respondida_en
                                   creado_en

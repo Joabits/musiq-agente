@@ -54,11 +54,11 @@ class Busqueda(Base):
     origen: Mapped[str] = mapped_column(String(10), default="texto")
 
     # Resultado del modelo (la canción más probable).
-    cancion: Mapped[str] = mapped_column(String(200))
+    titulo: Mapped[str] = mapped_column(String(200))
     artista: Mapped[str] = mapped_column(String(200))
     probabilidad: Mapped[float] = mapped_column(Float)
-    frase_coincidente: Mapped[str | None] = mapped_column(Text)
-    # Las otras candidatas: [{"cancion", "artista", "probabilidad"}, ...]
+    frase: Mapped[str | None] = mapped_column(Text)
+    # Las 5 candidatas, igual que en /api/predict: [{"titulo", "artista", "probabilidad"}, ...]
     candidatas: Mapped[list] = mapped_column(JSONFlexible, default=list)
     modelo: Mapped[str] = mapped_column(String(30))  # "knn" o "naive_bayes"
 
