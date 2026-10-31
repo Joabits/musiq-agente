@@ -1,4 +1,4 @@
-"""POST /api/predict y /api/health con el modelo provisional."""
+"""Endpoints que usan el modelo provisional: predict, batch, catálogo, métricas y health."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -65,3 +65,44 @@ def test_sin_modelo_predict_responde_503(monkeypatch, tmp_path):
     with TestClient(app) as c:
         assert c.post("/api/predict", json={"texto": "una frase cualquiera"}).status_code == 503
         assert c.get("/api/health").json()["modelo"] is None
+
+
+def test_batch_txt_con_una_fila_vacia(cliente):
+    contenido = "guardé tu risa en una caja azul\n\nel tren de medianoche no se detiene\n"
+    respuesta = cliente.post("/api/predict/batch", files={"archivo": ("frases.txt", contenido)})
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert (datos["total"], datos["encontradas"], datos["con_error"]) == (3, 2, 1)
+    assert datos["filas"][0]["titulo"] == "Ventana Azul"
+    assert datos["filas"][1]["error"] == "Fila vacía"
+    assert datos["filas"][2]["titulo"] == "Tren de Medianoche"
+
+
+def test_batch_csv_usa_la_columna_texto(cliente):
+    contenido = "id,texto\n1,dibujé tu sombra en la arena\n"
+    datos = cliente.post("/api/predict/batch", files={"archivo": ("frases.csv", contenido)}).json()
+    assert datos["filas"][0]["titulo"] == "Sombra en la Arena"
+
+
+def test_batch_csv_sin_columna_texto_es_422(cliente):
+    archivo = ("frases.csv", "frase\nhola\n")
+    assert cliente.post("/api/predict/batch", files={"archivo": archivo}).status_code == 422
+
+
+def test_catalogo_lista_las_canciones_del_modelo(cliente):
+    datos = cliente.get("/api/catalogo").json()
+    assert datos["total"] == 6
+    assert {"titulo": "Río de Cristal", "artista": "Dúo Brisa"} in datos["canciones"]
+
+
+def test_metrics_sin_entrenamiento_es_404(cliente, monkeypatch, tmp_path):
+    monkeypatch.setenv("METRICAS_PATH", str(tmp_path / "metrics.json"))
+    assert cliente.get("/api/metrics").status_code == 404
+
+
+def test_metrics_devuelve_el_archivo_del_entrenamiento(cliente, monkeypatch, tmp_path):
+    ruta = tmp_path / "metrics.json"
+    ruta.write_text('{"modelo": "knn", "top1": 0.8}', encoding="utf-8")
+    monkeypatch.setenv("METRICAS_PATH", str(ruta))
+    datos = cliente.get("/api/metrics").json()
+    assert datos == {"modelo": "knn", "top1": 0.8, "usuarios_reales": None}

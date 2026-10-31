@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from backend.app.prediccion import Predictor
-from backend.app.routers import predict
+from backend.app.routers import catalogo, metrics, predict
 from src.config import cargar_params
 from src.pipeline import MODELO_PATH
 
@@ -64,6 +64,8 @@ app.add_middleware(
 
 
 app.include_router(predict.router)
+app.include_router(catalogo.router)
+app.include_router(metrics.router)
 
 
 class Estado(BaseModel):

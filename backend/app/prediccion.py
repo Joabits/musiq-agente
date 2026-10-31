@@ -1,9 +1,11 @@
 """Carga de models/model.joblib y predicción de un fragmento."""
 
 from pathlib import Path
+from typing import Annotated
 
 import joblib
 import numpy as np
+from fastapi import Depends, HTTPException, Request, status
 
 CANDIDATAS = 5
 
@@ -51,3 +53,13 @@ class Predictor:
         if not similitudes.any():
             return None
         return self.fragmentos[indices[similitudes.argmax()]]
+
+
+def predictor_cargado(request: Request) -> Predictor:
+    predictor = getattr(request.app.state, "predictor", None)
+    if predictor is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "El modelo no está cargado")
+    return predictor
+
+
+PredictorCargado = Annotated[Predictor, Depends(predictor_cargado)]

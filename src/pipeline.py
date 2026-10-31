@@ -9,6 +9,7 @@ from sklearn.pipeline import Pipeline
 from src.config import RAIZ
 
 MODELO_PATH = RAIZ / "models" / "model.joblib"
+METRICAS_PATH = RAIZ / "models" / "metrics.json"
 
 
 def empaquetar(
