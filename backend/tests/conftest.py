@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.app.db.conexion import Base, obtener_sesion
+from backend.app.main import app as app_real
 from backend.app.routers.auth import router as auth_router
 from backend.app.routers.historial import router as historial_router
 
@@ -26,6 +27,21 @@ def sesiones():
     event.listen(engine, "connect", lambda con, _: con.execute("PRAGMA foreign_keys=ON"))
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+@pytest.fixture(autouse=True)
+def app_sin_postgres(monkeypatch, sesiones):
+    """La app real usa la base en memoria: las pruebas nunca tocan el Postgres real."""
+    monkeypatch.setenv("JWT_SECRET", "secreto-solo-para-pruebas-0123456789")
+    monkeypatch.setattr("backend.app.main.crear_tablas", lambda: None)
+
+    def sesion_de_prueba():
+        with sesiones() as sesion:
+            yield sesion
+
+    app_real.dependency_overrides[obtener_sesion] = sesion_de_prueba
+    yield
+    app_real.dependency_overrides.clear()
 
 
 @pytest.fixture
