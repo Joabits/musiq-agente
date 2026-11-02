@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { predecir } from '../api/cliente.js'
 import { estadoDeBusqueda } from '../busqueda.js'
-import { IconoBuscar, IconoMicrofono, IconoSubir, IconoTexto } from '../components/Iconos.jsx'
+import { IconoBuscar, IconoSubir } from '../components/Iconos.jsx'
 import Microfono from '../components/Microfono.jsx'
 import UltimasBusquedas from '../components/UltimasBusquedas.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
@@ -16,21 +16,29 @@ function etiquetaDePalabras(texto) {
 }
 
 export default function Buscar() {
-  const [modo, setModo] = useState('texto')
   const [texto, setTexto] = useState('')
+  const [porVoz, setPorVoz] = useState(false)
+  const [escuchando, setEscuchando] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
   const { usuario } = useSesion()
   const navigate = useNavigate()
+  const campo = useRef(null)
+
+  // Mientras se dicta, que se vea siempre lo último que se escuchó.
+  useEffect(() => {
+    if (escuchando) campo.current.scrollTop = campo.current.scrollHeight
+  }, [texto, escuchando])
 
   // Las reglas del texto (vacío, 3 palabras, 1000 caracteres) las valida la API.
-  async function buscar(fragmento, origen) {
+  async function buscar() {
+    const origen = porVoz ? 'voz' : 'texto'
     setBuscando(true)
     setError('')
     try {
-      const resultado = await predecir(fragmento, origen)
+      const resultado = await predecir(texto, origen)
       navigate('/resultado', {
-        state: estadoDeBusqueda(fragmento.trim(), origen, resultado, usuario),
+        state: estadoDeBusqueda(texto.trim(), origen, resultado, usuario),
       })
     } catch (e) {
       setError(e.message)
@@ -38,14 +46,21 @@ export default function Buscar() {
     }
   }
 
-  function cambiarModo(nuevo) {
-    setModo(nuevo)
+  function alEscribir(nuevo) {
+    setTexto(nuevo)
     setError('')
+    if (!nuevo) setPorVoz(false)
+  }
+
+  function alTranscribir(nuevo) {
+    setTexto(nuevo)
+    setError('')
+    setPorVoz(true)
   }
 
   function alEnviar(evento) {
     evento.preventDefault()
-    if (!buscando) buscar(texto, 'texto')
+    if (!buscando && !escuchando) buscar()
   }
 
   function alPresionarTecla(evento) {
@@ -64,69 +79,54 @@ export default function Buscar() {
       </header>
 
       <section className="tarjeta pila" aria-label="Buscar una canción">
-        <div role="group" aria-label="Forma de buscar" className="segmentos">
-          <button
-            type="button"
-            className="segmento"
-            aria-pressed={modo === 'texto'}
-            onClick={() => cambiarModo('texto')}
-          >
-            <IconoTexto />
-            Escribir
-          </button>
-          <button
-            type="button"
-            className="segmento"
-            aria-pressed={modo === 'voz'}
-            onClick={() => cambiarModo('voz')}
-          >
-            <IconoMicrofono />
-            Cantar o dictar
-          </button>
-        </div>
+        <Microfono
+          texto={texto}
+          escuchando={escuchando}
+          alCambiarEscucha={setEscuchando}
+          alTranscribir={alTranscribir}
+        />
 
-        {modo === 'texto' ? (
-          <form className="pila" onSubmit={alEnviar}>
-            <div className="pila-chica">
-              <label htmlFor="fragmento" className="etiqueta">
-                Fragmento de la letra
-              </label>
-              <textarea
-                id="fragmento"
-                className="campo"
-                rows="4"
-                placeholder="Por ejemplo: guardé tu risa en una caja azul"
-                value={texto}
-                onChange={(evento) => setTexto(evento.target.value)}
-                onKeyDown={alPresionarTecla}
-              />
-              <div className="ayuda-campo">
-                <span>Mínimo 3 palabras, máximo 1.000 caracteres</span>
-                <span>{etiquetaDePalabras(texto)}</span>
-              </div>
-              {error && (
-                <p role="alert" className="error">
-                  {error}
-                </p>
-              )}
+        <form className="pila" onSubmit={alEnviar}>
+          <div className="pila-chica">
+            <label htmlFor="fragmento" className="etiqueta">
+              Fragmento de la letra
+            </label>
+            <textarea
+              ref={campo}
+              id="fragmento"
+              className="campo"
+              rows="3"
+              placeholder="Escríbelo aquí o usa el micrófono. Por ejemplo: guardé tu risa en una caja azul"
+              value={texto}
+              onChange={(evento) => alEscribir(evento.target.value)}
+              onKeyDown={alPresionarTecla}
+              readOnly={escuchando}
+            />
+            <div className="ayuda-campo">
+              <span>Mínimo 3 palabras, máximo 1.000 caracteres</span>
+              <span>{etiquetaDePalabras(texto)}</span>
             </div>
-            <div className="hilera">
-              <button type="submit" className="boton-principal" disabled={buscando}>
-                <IconoBuscar tamano={20} grosor={2.4} />
-                {buscando ? 'Buscando…' : 'Buscar canción'}
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="hilera">
+            <button type="submit" className="boton-principal" disabled={buscando || escuchando}>
+              <IconoBuscar tamano={20} grosor={2.4} />
+              {buscando ? 'Buscando…' : 'Buscar canción'}
+            </button>
+            {texto && !escuchando && (
+              <button type="button" className="boton" onClick={() => alEscribir('')}>
+                Borrar
               </button>
-              <span className="nota">
-                {usuario ? 'Se guardará en tu historial.' : 'No necesitas cuenta para buscar.'}
-              </span>
-            </div>
-          </form>
-        ) : (
-          <Microfono
-            buscando={buscando}
-            errorBusqueda={error}
-            alBuscar={(transcripcion) => buscar(transcripcion, 'voz')}
-          />
-        )}
+            )}
+            <span className="nota">
+              {usuario ? 'Se guardará en tu historial.' : 'No necesitas cuenta para buscar.'}
+            </span>
+          </div>
+        </form>
       </section>
 
       <div className="dos-columnas">
