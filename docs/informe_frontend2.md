@@ -42,14 +42,14 @@ ejecutarse por separado con `python -m src.data.fragmentos`.
 | Lectura por lotes (`chunksize=50_000`) | Filtra `language == "es"` y descarta `tag == "misc"`, traducciones y listas (`tracklist`) | Permite procesar el archivo crudo sin agotar la memoria RAM y evita entradas que no son canciones. |
 | Limpieza previa (`limpiar_marcas`) | Quita `[Coro]`, `[Verso 1: ...]`, `(x2)`, encabezados `Contributors...Lyrics` y cierres `Embed` | Evita que el modelo aprenda metadatos de la página de Genius en lugar de la letra real. |
 | Fragmentos de 2 líneas (`lineas_por_fragmento: 2`) | Agrupa pares de versos consecutivos con al menos 3 palabras (`api.min_palabras`) y hasta 1000 caracteres | Un solo verso suele ser muy corto o ambiguo; dos versos representan el tamaño natural de un recuerdo o dictado. |
-| Desduplicación dentro de cada canción | `dict.fromkeys(fragmentos)` conserva solo la primera aparición de cada estribillo | Si un estribillo repetido quedara a la vez en `train` y en `test`, habría fuga de datos y el acierto sería artificialmente alto. |
+| Desduplicación dentro de cada canción | Normaliza minúsculas, tildes y puntuación al comparar fragmentos y conserva solo la primera aparición | Si un estribillo repetido (incluso con otra puntuación o mayúsculas) quedara a la vez en `train` y en `test`, habría fuga de datos y el acierto sería artificialmente alto. |
 | Mínimo de fragmentos (`min_fragmentos: 10`) | Canciones con menos de 10 fragmentos distintos se descartan | Garantiza al menos 8 fragmentos para entrenar (5 pliegues de validación cruzada) y 2 para probar en cada canción. |
 | Selección (`catalogo: 500`) | Las 500 canciones en español más vistas (`views`) que cumplen los requisitos | Define las 500 clases del clasificador supervisado multiclase. |
 | División 80 / 20 por canción (`test_size: 0.2`, `semilla: 42`) | `dividir_por_cancion` separa 80 % `train` y 20 % `test` dentro de cada canción | Todas las canciones del catálogo existen en entrenamiento y todas se evalúan con fragmentos no vistos en prueba. |
 
 ### 1.3 Resumen exploratorio del catálogo real (`notebooks/01_exploracion.ipynb`)
 
-- **Tamaño del catálogo:** 500 canciones en español, **10 527 fragmentos** de 2 líneas sin duplicados (**8 431** en `train` y **2 096** en `test`).
+- **Tamaño del catálogo:** 500 canciones en español, **10 457 fragmentos** de 2 líneas sin duplicados.
 - **Valores faltantes:** 0 valores nulos y 0 cadenas vacías en `titulo`, `artista`, `fragmento` y `particion` dentro de `data/processed/fragmentos.csv`.
 - **Distribución de clases:** todas las canciones tienen al menos 10 fragmentos distintos (mediana ~19 fragmentos por canción), manteniendo la proporción 80 % entrenamiento / 20 % prueba dentro de cada clase.
 - **Largo de textos y palabras frecuentes:** el notebook documenta los cuartiles de longitud en caracteres y número de palabras antes y después de filtrar stop words y muletillas, mostrando cómo desaparecen partículas vacías (`que`, `de`, `la`, `y`, `en`) y emergen sustantivos y verbos con carga semántica (`amor`, `vida`, `noche`, `corazón`, `tiempo`).

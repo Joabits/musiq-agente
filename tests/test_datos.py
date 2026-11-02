@@ -41,10 +41,11 @@ def test_extraer_fragmentos_limpia_marcas_y_agrupa_de_a_dos_lineas():
 
 
 def test_extraer_fragmentos_elimina_estribillos_duplicados():
-    estribillo = "Y aunque se apague la noche yo sigo bailando\nlas estrellas se van a dormir"
-    letra = f"[Coro]\n{estribillo}\n[Coro]\n{estribillo}"
+    estribillo_1 = "¡Y aunque se apague la noche, yo sigo bailando!\nLas estrellas se van a dormir."
+    estribillo_2 = "y aunque se apague la noche yo sigo bailando\nlas estrellas se van a dormir"
+    letra = f"[Coro]\n{estribillo_1}\n[Coro]\n{estribillo_2}"
     fragmentos = extraer_fragmentos_de_letra(letra, lineas_por_fragmento=2)
-    assert fragmentos == [estribillo]
+    assert fragmentos == [estribillo_1]
 
 
 def test_es_cancion_valida_descarta_traducciones_y_tracklists():

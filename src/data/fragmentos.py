@@ -12,6 +12,7 @@ Uso desde la raíz del proyecto:
 
 import argparse
 import logging
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -19,6 +20,7 @@ import pandas as pd
 from src.config import RAIZ, cargar_params
 from src.data.descarga import ARCHIVO_CRUDO, descargar_dataset
 from src.nlp.limpieza import limpiar_marcas
+from src.nlp.normalizacion import quitar_tildes
 from src.nlp.tokenizacion import contar_palabras
 from src.pipeline import dividir_por_cancion
 
@@ -66,12 +68,16 @@ def extraer_fragmentos_de_letra(
     if len(versos) < lineas_por_fragmento:
         return []
 
-    fragmentos = []
+    vistos: set[str] = set()
+    unicos: list[str] = []
     for i in range(0, len(versos) - lineas_por_fragmento + 1, lineas_por_fragmento):
         bloque = "\n".join(versos[i : i + lineas_por_fragmento])
         if contar_palabras(bloque) >= min_palabras and len(bloque) <= max_caracteres:
-            fragmentos.append(bloque)
-    return list(dict.fromkeys(fragmentos))
+            clave = " ".join(re.findall(r"\w+", quitar_tildes(bloque.lower())))
+            if clave and clave not in vistos:
+                vistos.add(clave)
+                unicos.append(bloque)
+    return unicos
 
 
 def _leer_candidatas_espanol(

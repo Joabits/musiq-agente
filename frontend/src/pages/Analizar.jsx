@@ -1,10 +1,9 @@
-import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
-import { predecir } from '../api/cliente.js'
-import { estadoDeBusqueda, porcentaje } from '../busqueda.js'
-import { IconoAtras, IconoBuscar } from '../components/Iconos.jsx'
-import { useSesion } from '../sesion/SesionContext.jsx'
+import { porcentaje } from '../busqueda.js'
+import { IconoAtras } from '../components/Iconos.jsx'
+
+const NOMBRE_DEL_ORIGEN = { texto: 'Texto', voz: 'Voz', archivo: 'Archivo' }
 
 const EXPLICACION_PASOS = [
   {
@@ -71,50 +70,35 @@ const EXPLICACION_PASOS = [
 ]
 
 export default function Analizar() {
-  const { state: busquedaInicial } = useLocation()
-  const { usuario } = useSesion()
-
-  const [busqueda, setBusqueda] = useState(busquedaInicial)
-  const [textoPrueba, setTextoPrueba] = useState(
-    busquedaInicial?.texto ?? '[Coro] Guardé tu risa en una caja azul (x2), yeah!',
-  )
-  const [analizando, setAnalizando] = useState(false)
-  const [error, setError] = useState('')
-
+  const { state: busqueda } = useLocation()
   const pasos = busqueda?.resultado?.pasos
-  const quitadas = pasos
-    ? pasos.tokens.filter((t) => !pasos.sin_stopwords.includes(t))
-    : []
 
-  async function analizarFragmento(evento) {
-    evento.preventDefault()
-    if (analizando) return
-    setAnalizando(true)
-    setError('')
-    try {
-      const resultado = await predecir(textoPrueba, 'texto')
-      setBusqueda(estadoDeBusqueda(textoPrueba.trim(), 'texto', resultado, usuario))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setAnalizando(false)
-    }
+  if (!busqueda || !pasos) {
+    return (
+      <section className="tarjeta pila">
+        <h1 className="titulo">Todavía no buscaste ninguna canción</h1>
+        <p className="parrafo suave">
+          Busca primero un fragmento para ver paso a paso cómo lo procesó el pipeline de NLP.
+        </p>
+        <div>
+          <Link to="/" className="boton-principal">
+            Buscar una canción
+          </Link>
+        </div>
+      </section>
+    )
   }
+
+  const { texto, origen, resultado } = busqueda
+  const quitadas = pasos.tokens.filter((t) => !pasos.sin_stopwords.includes(t))
 
   return (
     <div className="pila-grande">
       <div className="hilera-separada">
-        {busqueda ? (
-          <Link to="/resultado" state={busqueda} className="enlace">
-            <IconoAtras />
-            Volver al resultado
-          </Link>
-        ) : (
-          <Link to="/" className="enlace">
-            <IconoAtras />
-            Volver a buscar
-          </Link>
-        )}
+        <Link to="/resultado" state={busqueda} className="enlace">
+          <IconoAtras />
+          Volver al resultado
+        </Link>
       </div>
 
       <header className="pila-chica">
@@ -126,90 +110,65 @@ export default function Analizar() {
         </p>
       </header>
 
-      <section className="tarjeta pila" aria-label="Probar otro fragmento">
-        <form className="pila" onSubmit={analizarFragmento}>
-          <div className="pila-chica">
-            <label htmlFor="texto-analizar" className="etiqueta">
-              Prueba con etiquetas como [Coro], repeticiones (x2), letras alargadas o muletillas
-            </label>
-            <textarea
-              id="texto-analizar"
-              className="campo"
-              rows="2"
-              value={textoPrueba}
-              onChange={(e) => setTextoPrueba(e.target.value)}
-            />
-          </div>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <div className="hilera">
-            <button type="submit" className="boton-principal" disabled={analizando}>
-              <IconoBuscar tamano={18} />
-              {analizando ? 'Analizando…' : 'Analizar paso a paso'}
-            </button>
-            {busqueda?.resultado && (
-              <span className="nota">
-                Predicción: <b>{busqueda.resultado.titulo}</b> · {busqueda.resultado.artista} (
-                {porcentaje(busqueda.resultado.probabilidad)})
-              </span>
-            )}
-          </div>
-        </form>
+      <section className="tarjeta tarjeta-chica hilera-separada" aria-label="Fragmento analizado">
+        <div>
+          <span className="ceja ceja-suave">Fragmento buscado</span>
+          <div className="buscaste">«{texto}»</div>
+        </div>
+        <span className="pill pill-neutra">
+          {NOMBRE_DEL_ORIGEN[origen] ?? 'Texto'} · {resultado.titulo} — {resultado.artista} (
+          {porcentaje(resultado.probabilidad)})
+        </span>
       </section>
 
-      {pasos && (
-        <div className="pila">
-          {EXPLICACION_PASOS.map((etapa) => {
-            const valor = pasos[etapa.clave]
-            return (
-              <section key={etapa.clave} className="tarjeta tarjeta-chica pila-chica">
-                <div className="hilera-separada">
-                  <span className="hilera">
-                    <span className="paso-numero">{etapa.numero}</span>
-                    <h2 className="subtitulo subtitulo-chico">{etapa.titulo}</h2>
-                  </span>
-                  <span className="nombre-archivo suave">{etapa.responsable}</span>
+      <div className="pila">
+        {EXPLICACION_PASOS.map((etapa) => {
+          const valor = pasos[etapa.clave]
+          return (
+            <section key={etapa.clave} className="tarjeta tarjeta-chica pila-chica">
+              <div className="hilera-separada">
+                <span className="hilera">
+                  <span className="paso-numero">{etapa.numero}</span>
+                  <h2 className="subtitulo subtitulo-chico">{etapa.titulo}</h2>
+                </span>
+                <span className="nombre-archivo suave">{etapa.responsable}</span>
+              </div>
+              <p className="nota">{etapa.detalle}</p>
+
+              {etapa.tipo === 'texto' && (
+                <div className="frase">
+                  <p>{valor || <span className="suave">(vacío)</span>}</p>
                 </div>
-                <p className="nota">{etapa.detalle}</p>
+              )}
 
-                {etapa.tipo === 'texto' && (
-                  <div className="frase">
-                    <p>{valor || <span className="suave">(vacío)</span>}</p>
-                  </div>
-                )}
+              {etapa.tipo === 'codigo' && (
+                <div className="frase">
+                  <p className="nombre-archivo">{valor || '(vacío)'}</p>
+                </div>
+              )}
 
-                {etapa.tipo === 'codigo' && (
-                  <div className="frase">
-                    <p className="nombre-archivo">{valor || '(vacío)'}</p>
-                  </div>
-                )}
-
-                {etapa.tipo === 'lista' && (
-                  <div className="hilera">
-                    {Array.isArray(valor) && valor.length > 0 ? (
-                      valor.map((token, idx) => (
-                        <span key={`${token}-${idx}`} className="token-chip">
-                          {token}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="suave">(sin tokens)</span>
-                    )}
-                    {etapa.clave === 'sin_stopwords' && quitadas.length > 0 && (
-                      <span className="nota">
-                        Filtradas: <b>{quitadas.join(', ')}</b>
+              {etapa.tipo === 'lista' && (
+                <div className="hilera">
+                  {Array.isArray(valor) && valor.length > 0 ? (
+                    valor.map((token, idx) => (
+                      <span key={`${token}-${idx}`} className="token-chip">
+                        {token}
                       </span>
-                    )}
-                  </div>
-                )}
-              </section>
-            )
-          })}
-        </div>
-      )}
+                    ))
+                  ) : (
+                    <span className="suave">(sin tokens)</span>
+                  )}
+                  {etapa.clave === 'sin_stopwords' && quitadas.length > 0 && (
+                    <span className="nota">
+                      Filtradas: <b>{quitadas.join(', ')}</b>
+                    </span>
+                  )}
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
     </div>
   )
 }
