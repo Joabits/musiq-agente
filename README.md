@@ -85,12 +85,26 @@ ruff check .
 pytest
 ```
 
-## Notebooks
+## Descargar datos y armar el catálogo
 
-`notebooks/02_errores.ipynb` analiza dónde falla el modelo final y por qué. Ábrelo en VS Code
-o vuelve a ejecutarlo con:
+Con tu archivo `~/.kaggle/kaggle.json` (o `kaggle.json` en la raíz del proyecto, sin subirlo a Git):
 
 ```bash
+python -m src.data.fragmentos
+```
+
+Descarga el dataset de Genius desde Kaggle en `data/raw/song_lyrics.csv`, filtra las
+canciones en español, limpia las marcas de Genius y escribe el catálogo de 500 canciones
+con sus fragmentos de 2 líneas y división 80 / 20 en `data/processed/fragmentos.csv`.
+
+## Notebooks
+
+`notebooks/01_exploracion.ipynb` explora el catálogo, la limpieza de Genius y las tres pruebas;
+`notebooks/02_errores.ipynb` analiza dónde falla el modelo final y por qué. Ábrelos en VS Code
+o vuelve a ejecutarlos con:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/01_exploracion.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_errores.ipynb
 ```
 
