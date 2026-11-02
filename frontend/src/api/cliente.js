@@ -62,3 +62,9 @@ export const crearCuenta = (nombre, correo, contrasena) =>
   pedir('/api/auth/registro', { metodo: 'POST', json: { nombre, correo, contrasena } })
 
 export const usuarioDeLaSesion = () => pedir('/api/auth/yo')
+
+export const verMetricas = () => pedir('/api/metrics')
+
+export const verCatalogo = () => pedir('/api/catalogo')
+
+export const verEstado = () => pedir('/api/health')

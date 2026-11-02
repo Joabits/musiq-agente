@@ -1077,3 +1077,140 @@ a:hover {
     text-align: left;
   }
 }
+
+/* Ingreso, Historial, Analizar y Métricas (Frontend 2) */
+.columna-chica {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.campo-input {
+  resize: none;
+  font-size: 1.0625rem;
+  padding: 0.75rem 0.9375rem;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+  padding: 0.25rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+}
+
+.pestana {
+  min-height: 2.75rem;
+  border: none;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pestana:hover {
+  color: var(--text);
+}
+
+.pestana-activa {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: 2.375rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.chip-activo {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.enlace-cancion {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.enlace-cancion:hover {
+  color: var(--accent);
+}
+
+.linea-acciones {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.paso-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.token-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+}
+
+.encabezado-tabla {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: clamp(1.125rem, 3vw, 1.5rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.campo-busqueda-chico {
+  max-width: 20rem;
+}
+
+.grilla-catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.item-catalogo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
