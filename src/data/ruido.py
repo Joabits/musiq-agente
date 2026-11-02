@@ -53,12 +53,14 @@ def agregar_ruido(
     return cambiar_letras(texto, ruido["cambiar_letras"], azar)
 
 
-def con_ruido(fragmentos: list[str], params: dict, ruido: dict | None = None) -> list[str]:
+def con_ruido(
+    fragmentos: list[str], params: dict, ruido: dict | None = None, semilla: int | None = None
+) -> list[str]:
     """Los fragmentos con errores, siempre iguales para la misma semilla.
 
-    Sin `ruido` usa las cantidades de params.yaml.
+    Sin `ruido` ni `semilla` usa las cantidades y la semilla de params.yaml.
     """
-    azar = random.Random(params["datos"]["semilla"])
+    azar = random.Random(params["datos"]["semilla"] if semilla is None else semilla)
     ruido = ruido or params["ruido"]
     minimo = params["api"]["min_palabras"]
     return [agregar_ruido(fragmento, ruido, azar, minimo) for fragmento in fragmentos]

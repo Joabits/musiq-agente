@@ -85,6 +85,18 @@ ruff check .
 pytest
 ```
 
+## Notebooks
+
+`notebooks/02_errores.ipynb` analiza dónde falla el modelo final y por qué. Ábrelo en VS Code
+o vuelve a ejecutarlo con:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_errores.ipynb
+```
+
+Usa el catálogo real si existe `data/processed/fragmentos.csv`; si no, las canciones
+inventadas de `data/ejemplo/`.
+
 ## Levantar la API
 
 Desde la raíz del repositorio, con el entorno activado:

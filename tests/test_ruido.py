@@ -74,9 +74,9 @@ def test_con_ruido_da_siempre_lo_mismo_para_la_misma_semilla():
 
 def test_otra_semilla_estropea_distinto():
     params = cargar_params()
-    otra = cargar_params()
-    otra["datos"]["semilla"] = params["datos"]["semilla"] + 1
-    assert con_ruido([VERSO] * 3, params) != con_ruido([VERSO] * 3, otra)
+    semilla = params["datos"]["semilla"]
+    assert con_ruido([VERSO] * 3, params) == con_ruido([VERSO] * 3, params, semilla=semilla)
+    assert con_ruido([VERSO] * 3, params) != con_ruido([VERSO] * 3, params, semilla=semilla + 1)
 
 
 def test_con_ruido_usa_las_cantidades_que_se_le_piden():
