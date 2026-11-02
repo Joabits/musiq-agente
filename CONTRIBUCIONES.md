@@ -17,10 +17,10 @@ Rama `frontend1-daniel`.
 - **Aplicación:** base de React + Vite (rutas, cliente de la API, sesión y tema claro y
   oscuro); búsqueda por texto y por voz con la Web Speech API; resultado con candidatas y
   frase que coincide; botón «¿Era esta?»; carga de fragmentos por archivo y descarga de
-  los resultados.
+  los resultados; nombre y logo de la app; diseño para todos los tamaños de pantalla.
 - **NLP:**
 - **Machine learning:**
-- **Pull requests:**
+- **Pull requests:** [#7](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/7)
 - **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
   `Co-Authored-By: Claude`.
 
