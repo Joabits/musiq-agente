@@ -52,7 +52,9 @@ Rama `frontend2-julio` · detalle técnico en [docs/informe_frontend2.md](docs/i
 - **Machine learning:** métricas de evaluación (`top-1`, `top-5`, `artista`) y las tres
   pruebas del sistema: prueba limpia, prueba con errores y prueba con usuarios reales
   (`src/models/evaluacion.py`, `notebooks/01_exploracion.ipynb`).
-- **Pull requests:** pendiente de abrir hacia `staging` / `main`.
+- **Pull requests:** integrado en `staging` y `main` desde `frontend2-julio`.
+- **Uso de IA:** asistido por IA (Gemini / Antigravity y Claude) en el código, las pruebas,
+  el notebook exploratorio y la documentación.
 
 ## Backend 1
 

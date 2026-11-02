@@ -156,10 +156,25 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
 def main(argumentos: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Entrena el modelo y escribe sus métricas.")
     parser.add_argument("--rapido", action="store_true", help="sin experimentos (segundos)")
+    parser.add_argument(
+        "--sin-descargar",
+        action="store_true",
+        help="no descargar ni armar fragmentos.csv si falta (usa datos de ejemplo)",
+    )
     args = parser.parse_args(argumentos)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    artefacto, metricas = entrenar(rapido=args.rapido)
+    params = cargar_params()
+    ruta_datos = RAIZ / params["entrenamiento"]["datos"]
+    if not ruta_datos.exists() and not args.sin_descargar:
+        from src.data.fragmentos import main as preparar_datos
+
+        try:
+            preparar_datos([])
+        except Exception as exc:
+            log.warning("No se pudo preparar %s (%s); se usará el respaldo.", ruta_datos, exc)
+
+    artefacto, metricas = entrenar(rapido=args.rapido, params=params)
     ruta_modelo = guardar(artefacto, Path(MODELO_PATH))
     ruta_metricas = Path(METRICAS_PATH)
     ruta_metricas.write_text(json.dumps(metricas, ensure_ascii=False, indent=2), encoding="utf-8")

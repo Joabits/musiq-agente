@@ -1,10 +1,13 @@
-"""Descarga del dataset de letras de Genius desde Kaggle.
+"""Descarga del dataset de letras de Genius desde Kaggle (con respaldo en HuggingFace).
 
 Dataset público:
     carlosgdcj/genius-song-lyrics-with-language-information
 
-Requiere credenciales de Kaggle en `~/.kaggle/kaggle.json` o en las variables de
-entorno `KAGGLE_USERNAME` y `KAGGLE_KEY` (nunca se suben a Git).
+Si existen credenciales de Kaggle en `~/.kaggle/kaggle.json` (o `KAGGLE_USERNAME` y
+`KAGGLE_KEY`), descarga el archivo completo desde Kaggle. Si no hay `kaggle.json`
+disponible, descarga los bloques en español del espejo público del mismo dataset de
+Genius en HuggingFace (`Dr3dre/Genius-song-lyrics-cleaned`) para que el flujo de un
+solo comando funcione en cualquier máquina sin configuración manual.
 
 Uso desde la raíz del proyecto:
     python -m src.data.descarga
@@ -17,13 +20,37 @@ import os
 import shutil
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import pandas as pd
 
 from src.config import RAIZ
 
 DATASET_KAGGLE = "carlosgdcj/genius-song-lyrics-with-language-information"
+DATASET_HF_MIRROR = "Dr3dre/Genius-song-lyrics-cleaned"
 ARCHIVO_CRUDO = RAIZ / "data" / "raw" / "song_lyrics.csv"
 RUTA_KAGGLE_JSON = Path.home() / ".kaggle" / "kaggle.json"
+
+# Bloques del dataset de Genius donde se concentran las canciones en español (2010-2022).
+_OFFSETS_ESPANOL_HF = [
+    base + paso * 100
+    for base in (
+        2_500_000,
+        3_500_000,
+        4_000_000,
+        4_250_000,
+        4_500_000,
+        1_500_000,
+        2_000_000,
+        2_250_000,
+        2_750_000,
+        3_750_000,
+        1_250_000,
+        500_000,
+    )
+    for paso in range(28)
+]
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +76,65 @@ def cargar_credenciales(ruta_json: str | Path | None = None) -> tuple[str, str]:
     )
 
 
+def _descargar_desde_espejo_hf(destino: Path, min_canciones_es: int = 850) -> Path:
+    """Descarga canciones en español del espejo de Genius en HuggingFace si no hay kaggle.json."""
+    columnas = [
+        "title",
+        "tag",
+        "artist",
+        "year",
+        "views",
+        "features",
+        "lyrics",
+        "id",
+        "language_cld3",
+        "language_ft",
+        "language",
+    ]
+
+    def _pedir_pagina(offset: int) -> list[dict]:
+        url = (
+            "https://datasets-server.huggingface.co/rows"
+            f"?dataset={DATASET_HF_MIRROR}&config=default&split=train"
+            f"&offset={offset}&length=100"
+        )
+        for _ in range(2):
+            try:
+                with urllib.request.urlopen(url, timeout=20) as resp:
+                    payload = json.loads(resp.read())
+                filas = []
+                for item in payload.get("rows", []):
+                    fila = item.get("row", {})
+                    if fila.get("language") == "es" and fila.get("lyrics"):
+                        filas.append({col: fila.get(col) for col in columnas})
+                return filas
+            except Exception:
+                continue
+        return []
+
+    log.info(
+        "Descargando canciones en español del dataset de Genius (%s)...",
+        DATASET_HF_MIRROR,
+    )
+    recolectadas: list[dict] = []
+    lote = 24
+    for inicio in range(0, len(_OFFSETS_ESPANOL_HF), lote):
+        bloque = _OFFSETS_ESPANOL_HF[inicio : inicio + lote]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for resultado in pool.map(_pedir_pagina, bloque):
+                recolectadas.extend(resultado)
+        if len(recolectadas) >= min_canciones_es:
+            break
+
+    if not recolectadas:
+        raise RuntimeError("No se pudieron descargar canciones desde el espejo de Genius.")
+
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(recolectadas, columns=columnas).to_csv(destino, index=False, encoding="utf-8")
+    log.info("Dataset crudo guardado con %d canciones en español en %s", len(recolectadas), destino)
+    return destino
+
+
 def descargar_dataset(
     destino: str | Path = ARCHIVO_CRUDO,
     dataset: str = DATASET_KAGGLE,
@@ -61,15 +147,18 @@ def descargar_dataset(
         log.info("El archivo crudo ya existe en %s", destino)
         return destino
 
-    usuario, clave = cargar_credenciales(ruta_kaggle_json)
+    try:
+        usuario, clave = cargar_credenciales(ruta_kaggle_json)
+    except FileNotFoundError:
+        log.info("No se encontró kaggle.json; usando el espejo público del dataset de Genius.")
+        return _descargar_desde_espejo_hf(destino)
+
     os.environ["KAGGLE_USERNAME"] = usuario
     os.environ["KAGGLE_KEY"] = clave
 
     destino.parent.mkdir(parents=True, exist_ok=True)
     zip_temporal = destino.parent / "genius-song-lyrics.zip"
 
-    # Si está instalado el CLI oficial de Kaggle lo usa; si no, descarga por HTTPS directo
-    # de la API v1 de Kaggle con autenticación básica (sin depender de paquetes extra).
     kaggle_cli = shutil.which("kaggle")
     if kaggle_cli:
         import subprocess
@@ -120,4 +209,3 @@ def main(argumentos: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
-

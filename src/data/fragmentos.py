@@ -78,9 +78,9 @@ def _leer_candidatas_espanol(
     ruta_cruda: Path,
     limite_candidatas: int = 5000,
     tamano_lote: int = 50_000,
-    anio_min: int | None = 2010,
+    anio_min: int | None = None,
 ) -> pd.DataFrame:
-    """Lee `song_lyrics.csv` por lotes y conserva las canciones modernas en español más vistas."""
+    """Lee `song_lyrics.csv` por lotes y conserva las canciones en español más vistas."""
     columnas = ["title", "artist", "views", "lyrics", "language"]
     mejores: list[pd.DataFrame] = []
 
