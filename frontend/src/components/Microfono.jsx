@@ -71,7 +71,7 @@ export default function Microfono({ buscando, errorBusqueda, alBuscar }) {
             </button>
             <div className="onda" aria-hidden="true">
               {ALTOS_DE_LA_ONDA.map((alto, i) => (
-                <span key={i} style={{ '--alto': `${alto}px` }} />
+                <span key={i} style={{ '--alto': `${alto / 16}rem` }} />
               ))}
             </div>
             <p role="status" className="microfono-estado">

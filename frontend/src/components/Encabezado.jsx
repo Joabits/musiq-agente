@@ -29,7 +29,7 @@ export default function Encabezado() {
     <header className="encabezado">
       <Link to="/" className="marca">
         <Logo />
-        Identificador de canciones
+        Musiq
       </Link>
 
       <nav className="menu" aria-label="Principal">
@@ -59,7 +59,9 @@ export default function Encabezado() {
             <span className="avatar" aria-hidden="true">
               {iniciales(usuario.nombre)}
             </span>
-            <span>{usuario.nombre}</span>
+            <span className="cuenta-nombre" title={usuario.nombre}>
+              {usuario.nombre}
+            </span>
             <button type="button" className="enlace" onClick={salir}>
               Salir
             </button>

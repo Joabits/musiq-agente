@@ -134,14 +134,20 @@ export default function Archivo() {
               <tbody>
                 {resultado.filas.map((fila) => (
                   <tr key={fila.fila}>
-                    <td className="numero">{fila.fila}</td>
-                    <td className="fragmento">{fila.texto}</td>
-                    <td className="cancion-fila">{fila.titulo ?? '—'}</td>
-                    <td>{fila.artista ?? '—'}</td>
-                    <td className="derecha">
+                    <td className="numero" data-etiqueta="Fila">
+                      {fila.fila}
+                    </td>
+                    <td className="fragmento" data-etiqueta="Fragmento">
+                      {fila.texto}
+                    </td>
+                    <td className="cancion-fila" data-etiqueta="Canción">
+                      {fila.titulo ?? '—'}
+                    </td>
+                    <td data-etiqueta="Artista">{fila.artista ?? '—'}</td>
+                    <td className="derecha" data-etiqueta="Probabilidad">
                       {fila.probabilidad === null ? '—' : porcentaje(fila.probabilidad)}
                     </td>
-                    <td>
+                    <td data-etiqueta="Estado">
                       <EstadoDeFila fila={fila} />
                     </td>
                   </tr>

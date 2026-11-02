@@ -45,13 +45,21 @@
   box-sizing: border-box;
 }
 
+/* Hasta 1920 px de ancho el texto base mide 16 px; en pantallas más grandes crece con el ancho. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-size: clamp(100%, 0.625vw + 4px, 200%);
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 button,
@@ -80,39 +88,39 @@ a:hover {
 
 /* Estructura */
 .contenido {
-  max-width: 1040px;
+  max-width: 65rem;
   margin: 0 auto;
-  padding: 28px clamp(16px, 4vw, 32px) 72px;
+  padding: 1.75rem clamp(1rem, 4vw, 2rem) 4.5rem;
 }
 
 .columna-media {
-  max-width: 860px;
+  max-width: 53.75rem;
   margin: 0 auto;
 }
 
 .pila {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .pila-chica {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .pila-grande {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 1.5rem;
 }
 
 .hilera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
+  gap: 0.75rem 1rem;
 }
 
 .hilera-separada {
@@ -120,53 +128,53 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 0.5rem 1rem;
 }
 
 .tarjeta {
   min-width: 0;
-  padding: clamp(18px, 3vw, 28px);
+  padding: clamp(1.125rem, 3vw, 1.75rem);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 1.25rem;
 }
 
 .tarjeta-chica {
-  padding: 16px 20px;
-  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
 }
 
 /* Texto */
 .titulo {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(32px, 5vw, 46px);
+  font-size: clamp(2rem, 5vw, 2.875rem);
   font-weight: 800;
   line-height: 1.04;
   letter-spacing: -0.02em;
 }
 
 .titulo-portada {
-  font-size: clamp(40px, 7vw, 64px);
+  font-size: clamp(2.5rem, 7vw, 4rem);
 }
 
 .titulo-cancion {
-  font-size: clamp(36px, 6vw, 56px);
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
 }
 
 .subtitulo {
   margin: 0;
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
 }
 
 .subtitulo-chico {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .ceja {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -186,15 +194,15 @@ a:hover {
 }
 
 .entrada {
-  max-width: 560px;
+  max-width: 35rem;
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--muted);
 }
 
 .nota {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--muted);
 }
 
@@ -204,7 +212,7 @@ a:hover {
 
 .error {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--warn);
 }
@@ -214,14 +222,14 @@ a:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 24px;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
   border: none;
-  border-radius: 14px;
+  border-radius: 0.875rem;
   background: var(--primario);
   color: #fff;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -242,14 +250,14 @@ a:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 20px;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 0.875rem;
   background: transparent;
   color: var(--text);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -266,21 +274,21 @@ a:hover {
 }
 
 .boton-chico {
-  min-height: 44px;
-  padding: 0 16px;
-  font-size: 16px;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font-size: 1rem;
 }
 
 .enlace {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: 0.375rem;
+  min-height: 2.75rem;
   padding: 0;
   border: none;
   background: none;
   color: var(--accent);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -293,11 +301,11 @@ a:hover {
 
 .campo {
   width: 100%;
-  padding: 14px 16px;
+  padding: 0.875rem 1rem;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 19px;
+  border-radius: 0.75rem;
+  font-size: 1.1875rem;
   line-height: 1.5;
   resize: vertical;
 }
@@ -305,10 +313,10 @@ a:hover {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -328,63 +336,99 @@ a:hover {
   color: var(--muted);
 }
 
-/* Encabezado */
+/* En el celular los botones principales usan todo el ancho. */
+@media (max-width: 560px) {
+  .boton-principal,
+  .hilera > .boton,
+  .hilera-separada > .boton {
+    width: 100%;
+  }
+}
+
+/* Encabezado: marca, menú al centro y cuenta, sobre el fondo de la página. */
 .encabezado {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 12px clamp(16px, 4vw, 32px);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  gap: 0.75rem 1.25rem;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 0.75rem clamp(1rem, 4vw, 2rem);
 }
 
 .marca {
   display: flex;
+  justify-self: start;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 0.625rem;
+  min-height: 2.75rem;
   color: var(--text);
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 1.375rem;
   font-weight: 800;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .marca:hover {
   color: var(--text);
 }
 
+/* Visible para que el brillo se apague solo, sin cortarse en un cuadrado. */
+.logo {
+  flex: none;
+  width: 2.375rem;
+  height: 2.375rem;
+  overflow: visible;
+}
+
+:root[data-tema='claro'] .logo-brillo {
+  display: none;
+}
+
 .menu {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .menu a {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 0.625rem;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .menu a:hover,
 .menu a[aria-current='page'] {
-  background: var(--surface-2);
-  color: var(--text);
+  color: var(--accent);
 }
 
 .cuenta {
   display: flex;
+  justify-self: end;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.cuenta > * {
+  flex: none;
+}
+
+/* Si falta espacio, lo único que se acorta es el nombre. */
+.cuenta-nombre {
+  flex: 0 1 auto;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .boton-tema {
@@ -392,26 +436,74 @@ a:hover {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.75rem;
   color: var(--text);
   cursor: pointer;
+}
+
+.boton-tema:hover {
+  background: var(--surface-2);
 }
 
 .avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   border-radius: 50%;
   background: var(--ok-soft);
   color: var(--ok);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
+}
+
+/* En tablet y celular el menú baja a su propia fila y usa todo el ancho. */
+@media (max-width: 900px) {
+  .encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .menu {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .menu a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 0.3125rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .cuenta-nombre {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .encabezado {
+    column-gap: 0.5rem;
+  }
+
+  .cuenta {
+    gap: 0.375rem;
+  }
+
+  .cuenta .boton-chico {
+    padding: 0 0.75rem;
+  }
+
+  .menu a {
+    font-size: 0.9375rem;
+  }
 }
 
 /* Buscar */
@@ -419,8 +511,8 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+  gap: 0.5rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -429,23 +521,23 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-self: flex-start;
-  gap: 6px;
-  padding: 5px;
+  gap: 0.375rem;
+  padding: 0.3125rem;
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: 0.875rem;
 }
 
 .segmento {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
   border: none;
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: transparent;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -455,24 +547,36 @@ a:hover {
   color: #fff;
 }
 
+@media (max-width: 560px) {
+  .segmentos {
+    align-self: stretch;
+  }
+
+  .segmento {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 0.625rem;
+  }
+}
+
 /* Últimas búsquedas */
 .dos-columnas {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .dos-columnas > * {
-  flex: 1 1 300px;
+  flex: 1 1 18.75rem;
 }
 
 .reciente {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 0;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.375rem 0;
   border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
@@ -485,7 +589,7 @@ a:hover {
 .reciente-cancion {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 
@@ -499,8 +603,8 @@ a:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 8px 0;
+  gap: 1rem;
+  padding: 0.5rem 0;
   text-align: center;
 }
 
@@ -508,8 +612,8 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 120px;
-  height: 120px;
+  width: 7.5rem;
+  height: 7.5rem;
   border: none;
   border-radius: 50%;
   background: var(--primario);
@@ -530,21 +634,21 @@ a:hover {
 
 .microfono-estado {
   margin: 0;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 600;
 }
 
 .onda {
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 52px;
+  gap: 0.3125rem;
+  height: 3.25rem;
 }
 
 .onda span {
-  width: 6px;
+  width: 0.375rem;
   height: var(--alto);
-  border-radius: 3px;
+  border-radius: 0.1875rem;
   background: var(--accent);
   animation: onda 0.9s ease-in-out infinite alternate;
 }
@@ -575,29 +679,28 @@ a:hover {
 
 /* Resultado */
 .buscaste {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-style: italic;
-  overflow-wrap: anywhere;
 }
 
 .aviso {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 16px 20px;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
   background: var(--warn-soft);
-  border-radius: 16px;
+  border-radius: 1rem;
 }
 
 .aviso svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: 0.125rem;
   color: var(--warn);
 }
 
 .aviso strong {
   display: block;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--warn);
 }
 
@@ -605,7 +708,7 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 1.5rem;
 }
 
 .caratula {
@@ -613,41 +716,41 @@ a:hover {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 168px;
-  height: 168px;
+  width: 10.5rem;
+  height: 10.5rem;
   background: var(--surface-2);
-  border-radius: 16px;
+  border-radius: 1rem;
   color: var(--accent);
 }
 
 .cancion-datos {
-  flex: 1 1 340px;
+  flex: 1 1 21.25rem;
   min-width: 0;
 }
 
 .artista {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
 .probabilidad {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 420px;
-  margin-top: 8px;
-  font-size: 16px;
+  gap: 0.375rem;
+  max-width: 26.25rem;
+  margin-top: 0.5rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
 .probabilidad b {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text);
 }
 
 .barra {
   display: block;
-  height: 10px;
+  height: 0.625rem;
   overflow: hidden;
   background: var(--line);
   border-radius: 99px;
@@ -661,7 +764,7 @@ a:hover {
 }
 
 .barra-chica {
-  height: 8px;
+  height: 0.5rem;
 }
 
 .barra-chica > span {
@@ -669,29 +772,29 @@ a:hover {
 }
 
 .frase {
-  padding: 16px 18px;
+  padding: 1rem 1.125rem;
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: 0.875rem;
 }
 
 .frase p {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.6;
   white-space: pre-line;
 }
 
 .frase mark {
-  padding: 0 3px;
+  padding: 0 0.1875rem;
   background: var(--accent-soft);
-  border-radius: 4px;
+  border-radius: 0.25rem;
   color: var(--accent-strong);
 }
 
 .candidatas {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -699,14 +802,14 @@ a:hover {
 
 .candidata {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(60px, 200px) 52px;
+  grid-template-columns: 1.75rem minmax(0, 1fr) minmax(3.75rem, 12.5rem) 3.25rem;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .candidata-numero {
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -716,11 +819,16 @@ a:hover {
   text-align: right;
 }
 
-/* En el celular la barra baja a su propia línea para que el nombre no quede apretado. */
 @media (max-width: 560px) {
+  .caratula {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  /* La barra baja a su propia línea para que el nombre no quede apretado. */
   .candidata {
-    grid-template-columns: 28px minmax(0, 1fr) 52px;
-    row-gap: 4px;
+    grid-template-columns: 1.75rem minmax(0, 1fr) 3.25rem;
+    row-gap: 0.25rem;
   }
 
   .candidata .barra {
@@ -736,7 +844,7 @@ a:hover {
 
 /* ¿Era esta? */
 .era-esta {
-  padding-top: 20px;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--line);
 }
 
@@ -744,11 +852,11 @@ a:hover {
 .boton-no {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 22px;
-  border-radius: 12px;
-  font-size: 17px;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.375rem;
+  border-radius: 0.75rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -776,9 +884,9 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px 10px 18px;
-  border-radius: 14px;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem 0.625rem 1.125rem;
+  border-radius: 0.875rem;
   font-weight: 700;
 }
 
@@ -796,12 +904,24 @@ a:hover {
   color: var(--text);
 }
 
+@media (max-width: 560px) {
+  .era-esta .subtitulo {
+    flex-basis: 100%;
+  }
+
+  .boton-si,
+  .boton-no {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 /* Archivo */
 .tarjeta-enlace {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 0.625rem;
   color: var(--text);
   text-decoration: none;
 }
@@ -819,9 +939,9 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -831,11 +951,11 @@ a:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 32px 20px;
+  gap: 0.625rem;
+  padding: 2rem 1.25rem;
   background: var(--surface);
   border: 2px dashed var(--line-strong);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   text-align: center;
   cursor: pointer;
 }
@@ -846,7 +966,7 @@ a:hover {
 }
 
 .zona-archivo-titulo {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
@@ -860,7 +980,7 @@ a:hover {
 
 .nombre-archivo {
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .caja-tabla {
@@ -868,23 +988,35 @@ a:hover {
   overflow-x: auto;
 }
 
+/* Con el ancho de las columnas fijo, una palabra muy larga nunca ensancha la tabla. */
 .tabla {
   width: 100%;
-  min-width: 720px;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 1rem;
+}
+
+.tabla th:nth-child(1) {
+  width: 3.5rem;
+}
+
+.tabla th:nth-child(5) {
+  width: 7.5rem;
+}
+
+.tabla th:nth-child(6) {
+  width: 9.5rem;
 }
 
 .tabla th,
 .tabla td {
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   border-bottom: 1px solid var(--line);
   text-align: left;
-  overflow-wrap: anywhere;
 }
 
 .tabla th {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -894,13 +1026,14 @@ a:hover {
 
 .tabla .numero {
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
 .tabla .derecha {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tabla .fragmento {
@@ -914,4 +1047,57 @@ a:hover {
 
 .tabla .cancion-fila {
   font-weight: 700;
+}
+
+/* En tablet y celular cada fila es una tarjeta: el título de la columna sale de data-etiqueta. */
+@media (max-width: 900px) {
+  .tabla thead {
+    display: none;
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr {
+    display: block;
+  }
+
+  .tabla tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabla tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .tabla td {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    border-bottom: none;
+  }
+
+  .tabla td::before {
+    content: attr(data-etiqueta);
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 400;
+  }
+
+  .tabla td > .pill {
+    justify-self: start;
+  }
+
+  .tabla .numero {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .tabla .derecha {
+    text-align: left;
+  }
 }

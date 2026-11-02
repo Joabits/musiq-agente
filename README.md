@@ -1,7 +1,7 @@
-# Identificador de canciones por letra
+# Musiq
 
-Escribe o canta un fragmento de una canción en español y el sistema dice cómo se llama
-y quién la canta.
+Identificador de canciones por letra: escribe o canta un fragmento de una canción en
+español y el sistema dice cómo se llama y quién la canta.
 
 Proyecto integrador de **Tópicos y Programación Avanzada**. La tarea es una
 clasificación de texto supervisada multiclase: cada canción del catálogo es una clase.
