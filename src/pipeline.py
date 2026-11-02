@@ -167,10 +167,10 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         "canciones": len(catalogo),
         "fragmentos": {"train": len(train), "test": len(test)},
         "prueba_limpia": evaluar(pipeline, test, catalogo),
+        "lineas_base": medir_lineas_base(train, test, catalogo),
         "prueba_con_errores": evaluar(
             pipeline, test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)), catalogo
         ),
-        "lineas_base": medir_lineas_base(train, test, catalogo),
         "variantes": variantes,
     }
     return artefacto, metricas
