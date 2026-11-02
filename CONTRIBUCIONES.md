@@ -6,7 +6,7 @@ con sus commits y pull requests en el historial de Git.
 | Rol | Integrante | Usuario de GitHub |
 |---|---|---|
 | Frontend 1 | Daniel | Joabits |
-| Frontend 2 | _pendiente_ | _pendiente_ |
+| Frontend 2 | Julio | juliocqd667-sudo |
 | Backend 1 | Fernando Angulo | luisfernandoAngulo28 |
 | Backend 2 | _pendiente_ | _pendiente_ |
 
@@ -32,10 +32,21 @@ en [docs/informe_frontend1.md](docs/informe_frontend1.md).
 
 ## Frontend 2
 
-- **Aplicación:**
-- **NLP:**
-- **Machine learning:**
-- **Pull requests:**
+Rama `frontend2-julio` · detalle técnico en [docs/informe_frontend2.md](docs/informe_frontend2.md).
+
+- **Aplicación:** pantallas de ingreso y registro (`/ingreso`), historial con filtros,
+  paginación y cambio de respuesta «¿Era esta?» (`/historial`), vista interactiva del
+  preprocesamiento paso a paso (`/analizar`) y panel de métricas y explorador del
+  catálogo (`/metricas`).
+- **NLP y datos:** limpieza de marcas editoriales y repeticiones de Genius
+  (`src/nlp/limpieza.py`); descarga del dataset desde Kaggle (`src/data/descarga.py`),
+  filtrado a español, construcción del catálogo de 500 canciones y fragmentos de 2 líneas
+  sin duplicados y división 80/20 por canción (`src/data/fragmentos.py`,
+  `src/data/catalogo.py`).
+- **Machine learning:** métricas de evaluación (`top-1`, `top-5`, `artista`) y las tres
+  pruebas del sistema: prueba limpia, prueba con errores y prueba con usuarios reales
+  (`src/models/evaluacion.py`, `notebooks/01_exploracion.ipynb`).
+- **Pull requests:** pendiente de abrir hacia `staging` / `main`.
 
 ## Backend 1
 
