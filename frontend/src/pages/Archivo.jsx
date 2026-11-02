@@ -118,7 +118,7 @@ export default function Archivo() {
           </section>
 
           <div className="tarjeta caja-tabla">
-            <table className="tabla">
+            <table className="tabla tabla-archivo">
               <thead>
                 <tr>
                   <th scope="col">Fila</th>
