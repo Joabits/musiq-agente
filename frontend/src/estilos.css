@@ -413,3 +413,164 @@ a:hover {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Resultado */
+.buscaste {
+  font-size: 19px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px;
+  background: var(--warn-soft);
+  border-radius: 16px;
+}
+
+.aviso svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.aviso strong {
+  display: block;
+  font-size: 18px;
+  color: var(--warn);
+}
+
+.cancion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.caratula {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 168px;
+  height: 168px;
+  background: var(--surface-2);
+  border-radius: 16px;
+  color: var(--accent);
+}
+
+.cancion-datos {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.artista {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.probabilidad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.probabilidad b {
+  font-size: 18px;
+  color: var(--text);
+}
+
+.barra {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 99px;
+}
+
+.barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.barra-chica {
+  height: 8px;
+}
+
+.barra-chica > span {
+  background: var(--muted);
+}
+
+.frase {
+  padding: 16px 18px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+
+.frase p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.frase mark {
+  padding: 0 3px;
+  background: var(--accent-soft);
+  border-radius: 4px;
+  color: var(--accent-strong);
+}
+
+.candidatas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidata {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(60px, 200px) 52px;
+  align-items: center;
+  gap: 12px;
+}
+
+.candidata-numero {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.candidata-valor {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* En el celular la barra baja a su propia línea para que el nombre no quede apretado. */
+@media (max-width: 560px) {
+  .candidata {
+    grid-template-columns: 28px minmax(0, 1fr) 52px;
+    row-gap: 4px;
+  }
+
+  .candidata .barra {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+
+  .candidata-valor {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
