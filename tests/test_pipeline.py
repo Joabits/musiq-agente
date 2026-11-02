@@ -44,7 +44,7 @@ def test_respeta_la_particion_de_los_datos_reales(params, tmp_path):
 def test_modo_completo_compara_las_variantes(params):
     _, metricas = pipeline.entrenar(params=params)
     assert metricas["modo"] == "completo"
-    assert len(metricas["variantes"]) == 16
+    assert len(metricas["variantes"]) == 24
     assert metricas["modelo"] == metricas["variantes"][0]["modelo"]
 
 
