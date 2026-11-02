@@ -1,7 +1,7 @@
-# Identificador de canciones por letra
+# Musiq
 
-Escribe o canta un fragmento de una canción en español y el sistema dice cómo se llama
-y quién la canta.
+Identificador de canciones por letra: escribe o canta un fragmento de una canción en
+español y el sistema dice cómo se llama y quién la canta.
 
 Proyecto integrador de **Tópicos y Programación Avanzada**. La tarea es una
 clasificación de texto supervisada multiclase: cada canción del catálogo es una clase.
@@ -42,7 +42,7 @@ params.yaml             todos los parámetros del modelo y del NLP
 ## Requisitos
 
 - Python **3.12** (spaCy todavía no garantiza versiones más nuevas)
-- Node.js 20 o superior, para el frontend
+- Node.js 20.19 o superior, para el frontend
 - Docker Desktop, para PostgreSQL
 - Git
 
@@ -85,14 +85,30 @@ ruff check .
 pytest
 ```
 
+## Notebooks
+
+`notebooks/02_errores.ipynb` analiza dónde falla el modelo final y por qué. Ábrelo en VS Code
+o vuelve a ejecutarlo con:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_errores.ipynb
+```
+
+Usa el catálogo real si existe `data/processed/fragmentos.csv`; si no, las canciones
+inventadas de `data/ejemplo/`.
+
 ## Levantar la API
 
 Desde la raíz del repositorio, con el entorno activado:
 
 ```bash
+cp .env.example .env              # la primera vez: completa POSTGRES_PASSWORD y JWT_SECRET
+docker compose up -d              # PostgreSQL, para las cuentas y el historial
 python -m src.pipeline --rapido   # entrena en segundos; sin --rapido corre los experimentos
 uvicorn backend.app.main:app --reload
 ```
+
+Si el puerto 5433 está ocupado en tu PC, cambia `POSTGRES_PORT` en `.env`.
 
 La API carga `models/model.joblib` al iniciar (otra ruta con `MODELO_PATH`). Sin modelo,
 arranca igual y `/api/predict` responde 503.
@@ -102,6 +118,22 @@ arranca igual y `/api/predict` responde 503.
 
 Por defecto la API acepta peticiones del frontend en `http://localhost:5173`. Para otros
 orígenes, define `CORS_ORIGINS` separados por comas.
+
+## Levantar el frontend
+
+En otra terminal, con la API corriendo:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Se abre en http://localhost:5173. Usa la API en `http://localhost:8000`; para otra dirección,
+define `VITE_API_URL` en `frontend/.env` (plantilla en `frontend/.env.example`).
+
+La búsqueda por voz usa la Web Speech API del navegador: funciona en Chrome y Edge, con
+internet, y necesita permiso para usar el micrófono.
 
 ## Flujo de trabajo
 

@@ -5,17 +5,29 @@ con sus commits y pull requests en el historial de Git.
 
 | Rol | Integrante | Usuario de GitHub |
 |---|---|---|
-| Frontend 1 | _pendiente_ | _pendiente_ |
+| Frontend 1 | Daniel | Joabits |
 | Frontend 2 | _pendiente_ | _pendiente_ |
 | Backend 1 | Fernando Angulo | luisfernandoAngulo28 |
 | Backend 2 | _pendiente_ | _pendiente_ |
 
 ## Frontend 1
 
-- **Aplicación:**
-- **NLP:**
-- **Machine learning:**
-- **Pull requests:**
+Ramas `frontend1-daniel` (aplicación) y `frontend1-daniel-modelo` (modelo).
+
+- **Aplicación:** base de React + Vite (rutas, cliente de la API, sesión y tema claro y
+  oscuro); búsqueda por texto y por voz con la Web Speech API; resultado con candidatas y
+  frase que coincide; botón «¿Era esta?»; carga de fragmentos por archivo y descarga de
+  los resultados; nombre y logo de la app; diseño para todos los tamaños de pantalla.
+- **NLP:** vectorizador TF-IDF con n-gramas de palabras (1 y 1–2) y de caracteres (3–5) y
+  sus parámetros documentados (`src/nlp/vectorizador.py`); ruido simulado para la prueba con
+  errores: quitar palabras, borrar tildes y cambiar letras (`src/data/ruido.py`).
+- **Machine learning:** Naive Bayes multinomial con grilla de `alpha` (`src/models/nb.py`);
+  análisis de errores del modelo final (`notebooks/02_errores.ipynb`,
+  `src/models/errores.py`).
+- **Pull requests:** [#7](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/7),
+  [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9)
+- **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
+  `Co-Authored-By: Claude`.
 
 ## Frontend 2
 
@@ -40,7 +52,8 @@ Rama `backend1-fernando-angulo` · detalle técnico en
 - **Machine learning:** KNN con TF-IDF y distancia coseno, ajuste con validación
   cruzada, top-5 y frase más parecida; líneas base (siempre la misma canción y
   búsqueda literal); comparación y análisis de errores.
-- **Pull requests:** [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2)
+- **Pull requests:** [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2),
+  [#4](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/4)
 - **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
   `Co-Authored-By: Claude`.
 

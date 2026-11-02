@@ -14,14 +14,16 @@ Uso (desde la raíz del proyecto):
 import json
 from pathlib import Path
 
+import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from src.config import cargar_params
+from src.config import RAIZ, cargar_params
 from src.models import knn as modelo_knn
 from src.models import lineas_base
 from src.models.datos_ejemplo import cargar_fragmentos, separar_etiqueta
 from src.models.knn import buscar_hiperparametros
 from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
+from src.pipeline import ajustar_a_los_datos, cargar_datos
 
 RUTA_RESULTADOS = Path(__file__).resolve().parents[2] / "resultados" / "knn_vs_lineas_base.json"
 
@@ -53,18 +55,39 @@ def errores(modelo, textos, etiquetas) -> list[dict]:
     ]
 
 
-def main() -> dict:
-    datos = cargar_params()["datos"]
+def cargar_particiones(params: dict) -> tuple[list, list, list, list, str]:
+    """(x_ent, x_pru, y_ent, y_pru, origen). Con el catálogo real usa la misma partición
+    que el entrenamiento; mientras no exista, las canciones de ejemplo de este módulo."""
+    if (RAIZ / params["entrenamiento"]["datos"]).exists():
+        datos, origen = cargar_datos(params)
+        ent, pru = datos[datos["particion"] == "train"], datos[datos["particion"] == "test"]
+        return (
+            ent["fragmento"].tolist(),
+            pru["fragmento"].tolist(),
+            ent["etiqueta"].tolist(),
+            pru["etiqueta"].tolist(),
+            origen,
+        )
     fragmentos, etiquetas, _ = cargar_fragmentos()
     x_ent, x_pru, y_ent, y_pru = train_test_split(
         fragmentos,
         etiquetas,
-        test_size=datos["test_size"],
+        test_size=params["datos"]["test_size"],
         stratify=etiquetas,
-        random_state=datos["semilla"],
+        random_state=params["datos"]["semilla"],
     )
+    return x_ent, x_pru, y_ent, y_pru, "ejemplo"
 
-    busqueda = buscar_hiperparametros(x_ent, y_ent)
+
+def main() -> dict:
+    params = cargar_params()
+    x_ent, x_pru, y_ent, y_pru, origen = cargar_particiones(params)
+    etiquetas = y_ent + y_pru
+
+    # Con pocos fragmentos por canción, menos particiones y k que quepan en ellas.
+    busqueda = buscar_hiperparametros(
+        x_ent, y_ent, ajustar_a_los_datos(params, pd.Series(y_ent))
+    )
     knn = busqueda["pipeline"]
     modelos = {
         "Siempre la misma canción": (
@@ -75,6 +98,7 @@ def main() -> dict:
     }
     resultados = {
         "datos": {
+            "origen": origen,
             "canciones": len(set(etiquetas)),
             "entrenamiento": len(x_ent),
             "prueba": len(x_pru),
@@ -89,6 +113,7 @@ def main() -> dict:
     texto = json.dumps(resultados, ensure_ascii=False, indent=2)
     RUTA_RESULTADOS.write_text(texto, encoding="utf-8")
 
+    print(f"Datos: {origen}")
     print(f"Mejores parámetros de KNN: {resultados['knn_mejores_parametros']}")
     print(f"Acierto en validación cruzada: {resultados['knn_acierto_validacion_cruzada']} %\n")
     print(f"{'Modelo':<26}{'Top-1':>8}{'Top-5':>8}{'Artista':>9}")

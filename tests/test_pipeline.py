@@ -44,7 +44,7 @@ def test_respeta_la_particion_de_los_datos_reales(params, tmp_path):
 def test_modo_completo_compara_las_variantes(params):
     _, metricas = pipeline.entrenar(params=params)
     assert metricas["modo"] == "completo"
-    assert len(metricas["variantes"]) == 16
+    assert len(metricas["variantes"]) == 24
     assert metricas["modelo"] == metricas["variantes"][0]["modelo"]
 
 
@@ -57,5 +57,31 @@ def test_main_rapido_guarda_un_modelo_que_carga_la_api(monkeypatch, tmp_path, pa
     metricas = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
     assert (metricas["modo"], metricas["datos"], metricas["canciones"]) == ("rapido", "ejemplo", 6)
     assert set(metricas["prueba_limpia"]) == {"top1", "top5", "artista"}
+    assert set(metricas["prueba_con_errores"]) == {"top1", "top5", "artista"}
+    assert set(metricas["lineas_base"]) == {"siempre_la_misma", "busqueda_literal"}
     predictor = Predictor.cargar(tmp_path / "model.joblib", umbral_confianza_baja=0.3)
     assert predictor.predecir("guardé tu risa en una caja azul")["titulo"] == "Ventana Azul"
+
+
+def test_lineas_base_se_miden_con_la_misma_prueba_que_el_modelo():
+    def filas(*textos):
+        return pd.DataFrame([
+            {"fragmento": texto, "etiqueta": f"Tema {c} — Autor {c}", "artista": f"Autor {c}"}
+            for c, texto in textos
+        ])
+
+    train = filas(
+        (0, "luna sale temprano"), (0, "luna llena"), (1, "tren de noche"), (2, "barca azul")
+    )
+    test = filas((0, "la luna sale"), (1, "el tren de noche"), (2, "una barca azul"))
+    catalogo = {
+        f"Tema {c} — Autor {c}": {"titulo": f"Tema {c}", "artista": f"Autor {c}"} for c in range(3)
+    }
+    medidas = pipeline.medir_lineas_base(train, test, catalogo)
+    # Tema 0 tiene más fragmentos: predecirlo siempre acierta 1 de los 3 de prueba.
+    assert medidas["siempre_la_misma"]["top1"] == pytest.approx(1 / 3)
+    # Cada fragmento de prueba comparte palabras propias solo con su canción.
+    assert medidas["busqueda_literal"]["top1"] == 1.0
+    for metricas in medidas.values():
+        assert set(metricas) == {"top1", "top5", "artista"}
+        assert metricas["top5"] >= metricas["top1"]

@@ -28,13 +28,18 @@ nlp:
     - yeah
     - yeh
 
-vectorizador:
+vectorizador:                # qué hace cada parámetro: src/nlp/vectorizador.py
   analyzer: word             # word | char_wb (n-gramas de caracteres para la voz)
-  ngram_range: [1, 2]
-  max_features: 20000
-  min_df: 1
-  max_df: 0.5
-  sublinear_tf: true
+  ngram_range: [1, 2]        # con char_wb: [3, 5]
+  max_features: 20000        # tamaño máximo del vocabulario
+  min_df: 1                  # frecuencia mínima: basta con un fragmento
+  max_df: 0.5                # frecuencia máxima: fuera lo que está en más de la mitad
+  sublinear_tf: true         # 1 + log(tf)
+
+ruido:                       # prueba con errores: src/data/ruido.py
+  quitar_palabras: 0.2       # proporción de palabras que se pierden
+  borrar_tildes: true
+  cambiar_letras: 0.2        # proporción de las letras que suenan parecido a otra
 
 modelos:
   knn:
@@ -46,7 +51,8 @@ modelos:
 experimentos:
   cv: 5                      # StratifiedKFold por canción
   scoring: accuracy          # acierto top-1
-  ngram_ranges: [[1, 1], [1, 2]]
+  ngram_ranges: [[1, 1], [1, 2]]     # n-gramas de palabras
+  ngram_ranges_caracteres: [[3, 5]]  # n-gramas de caracteres (char_wb)
 
 entrenamiento:
   datos: data/processed/fragmentos.csv   # columnas titulo, artista, fragmento y particion

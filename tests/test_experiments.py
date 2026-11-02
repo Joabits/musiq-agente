@@ -1,4 +1,4 @@
-"""GridSearchCV sobre las 8 variantes y los 2 modelos, con las canciones de ejemplo."""
+"""GridSearchCV sobre las 12 variantes y los 2 modelos, con las canciones de ejemplo."""
 
 import copy
 
@@ -31,11 +31,24 @@ def resultados(datos, params):
     return experimentar(*datos, params=params, n_jobs=1)
 
 
-def test_compara_8_variantes_por_modelo(resultados):
-    assert len(resultados) == 16
-    assert resultados.groupby("modelo").size().to_dict() == {"knn": 8, "naive_bayes": 8}
-    variantes = resultados[["reduccion", "stopwords", "ngram_range"]].drop_duplicates()
-    assert len(variantes) == 8
+def test_compara_12_variantes_por_modelo(resultados):
+    assert len(resultados) == 24
+    assert resultados.groupby("modelo").size().to_dict() == {"knn": 12, "naive_bayes": 12}
+    columnas = ["reduccion", "stopwords", "analyzer", "ngram_range"]
+    assert len(resultados[columnas].drop_duplicates()) == 12
+
+
+def test_compara_ngramas_de_palabras_y_de_caracteres(resultados):
+    ngramas = set(zip(resultados["analyzer"], resultados["ngram_range"], strict=True))
+    assert ngramas == {("word", (1, 1)), ("word", (1, 2)), ("char_wb", (3, 5))}
+
+
+def test_el_ganador_usa_los_ngramas_de_su_variante(resultados, datos, params):
+    caracteres = resultados[resultados["analyzer"] == "char_wb"]
+    pipeline = pipeline_ganador(caracteres, params).fit(*datos)
+    tfidf = pipeline.named_steps["tfidf"]
+    assert (tfidf.analyzer, tfidf.ngram_range) == ("char_wb", (3, 5))
+    assert pipeline.predict(["guardé tu risa en una caja azul"])[0] == "Ventana Azul"
 
 
 def test_ordena_por_acierto_top1(resultados):
