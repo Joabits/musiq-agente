@@ -5,17 +5,24 @@ con sus commits y pull requests en el historial de Git.
 
 | Rol | Integrante | Usuario de GitHub |
 |---|---|---|
-| Frontend 1 | _pendiente_ | _pendiente_ |
+| Frontend 1 | Daniel | Joabits |
 | Frontend 2 | _pendiente_ | _pendiente_ |
 | Backend 1 | Fernando Angulo | luisfernandoAngulo28 |
 | Backend 2 | _pendiente_ | _pendiente_ |
 
 ## Frontend 1
 
-- **Aplicación:**
+Rama `frontend1-daniel`.
+
+- **Aplicación:** base de React + Vite (rutas, cliente de la API, sesión y tema claro y
+  oscuro); búsqueda por texto y por voz con la Web Speech API; resultado con candidatas y
+  frase que coincide; botón «¿Era esta?»; carga de fragmentos por archivo y descarga de
+  los resultados.
 - **NLP:**
 - **Machine learning:**
 - **Pull requests:**
+- **Uso de IA:** asistido por Claude (Anthropic); los commits llevan
+  `Co-Authored-By: Claude`.
 
 ## Frontend 2
 
