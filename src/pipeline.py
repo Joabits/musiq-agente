@@ -199,7 +199,10 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         "prueba_limpia": evaluar(pipeline, test, catalogo, artefacto),
         "lineas_base": medir_lineas_base(train, test, catalogo),
         "prueba_con_errores": evaluar(
-            pipeline, test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)), catalogo
+            pipeline,
+            test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)),
+            catalogo,
+            artefacto,
         ),
         "variantes": variantes,
     }

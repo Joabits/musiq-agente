@@ -9,6 +9,7 @@ import pytest
 from backend.app.prediccion import Predictor
 from src import pipeline
 from src.config import cargar_params
+from src.data.ruido import con_ruido
 from src.modelo_provisional import datos_de_ejemplo
 
 
@@ -116,3 +117,18 @@ def test_top5_es_estable_con_empates(params):
         for _ in range(3)
     }
     assert len(medidas) == 1
+
+
+def test_prueba_con_errores_desempata_igual_que_la_limpia(params):
+    artefacto, metricas = pipeline.entrenar(rapido=True, params=_knn_k1(params))
+    datos, _ = pipeline.cargar_datos(params)
+    prueba = datos[datos["particion"] == "test"]
+    con_errores = prueba.assign(fragmento=con_ruido(prueba["fragmento"].tolist(), params))
+    modelo, catalogo = artefacto["pipeline"], artefacto["catalogo"]
+    assert metricas["prueba_con_errores"] == pipeline.evaluar(
+        modelo, con_errores, catalogo, artefacto
+    )
+    # Con KNN k=1, sin el desempate el top-5 se reduce al top-1.
+    assert metricas["prueba_con_errores"]["top5"] >= pipeline.evaluar(
+        modelo, con_errores, catalogo
+    )["top5"]
