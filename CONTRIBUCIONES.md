@@ -30,8 +30,8 @@ técnico en [docs/informe_frontend1.md](docs/informe_frontend1.md).
   [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9),
   [#11](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/11) y
   [#14](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/14); pases de
-  `staging` a `main`: [#10](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/10)
-  y [#12](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/12).
+  `staging` a `main`: [#10](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/10),
+  [#12](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/12) y el de #14.
 - **Uso de IA:** asistido por Claude (Anthropic) en el código, las pruebas y la documentación;
   los commits de #7 y #9 llevan `Co-Authored-By: Claude`. Los de #11 y #14 se hicieron con la
   misma ayuda, aunque no lleven esa línea.
