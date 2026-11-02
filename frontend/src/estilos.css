@@ -455,6 +455,45 @@ a:hover {
   color: #fff;
 }
 
+/* Últimas búsquedas */
+.dos-columnas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.dos-columnas > * {
+  flex: 1 1 300px;
+}
+
+.reciente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.reciente:hover {
+  color: var(--accent-strong);
+}
+
+.reciente-cancion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.reciente-cancion svg {
+  flex: none;
+  color: var(--muted);
+}
+
 /* Micrófono */
 .microfono {
   display: flex;

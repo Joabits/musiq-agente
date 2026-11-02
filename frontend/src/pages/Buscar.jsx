@@ -5,6 +5,7 @@ import { predecir } from '../api/cliente.js'
 import { estadoDeBusqueda } from '../busqueda.js'
 import { IconoBuscar, IconoMicrofono, IconoTexto } from '../components/Iconos.jsx'
 import Microfono from '../components/Microfono.jsx'
+import UltimasBusquedas from '../components/UltimasBusquedas.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
 function etiquetaDePalabras(texto) {
@@ -127,6 +128,10 @@ export default function Buscar() {
           />
         )}
       </section>
+
+      <div className="dos-columnas">
+        <UltimasBusquedas />
+      </div>
     </div>
   )
 }
