@@ -1,6 +1,7 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { anchoDeBarra, porcentaje } from '../busqueda.js'
+import EraEsta from '../components/EraEsta.jsx'
 import { IconoAlerta, IconoAtras, IconoNota } from '../components/Iconos.jsx'
 
 const NOMBRE_DEL_ORIGEN = { texto: 'Texto', voz: 'Voz', archivo: 'Archivo' }
@@ -25,7 +26,8 @@ function FraseConCoincidencias({ frase, texto }) {
 }
 
 export default function Resultado() {
-  const { state: busqueda } = useLocation()
+  const { state: busqueda, pathname } = useLocation()
+  const navigate = useNavigate()
 
   if (!busqueda) {
     return (
@@ -44,6 +46,11 @@ export default function Resultado() {
   const { texto, origen, resultado } = busqueda
   const baja = Boolean(resultado.confianza_baja)
   const palabras = texto.split(/\s+/).length
+
+  // Se guarda en location.state para que siga ahí al volver atrás o recargar.
+  function alResponder(cambios) {
+    navigate(pathname, { replace: true, state: { ...busqueda, ...cambios } })
+  }
 
   return (
     <div className="pila-grande">
@@ -114,6 +121,8 @@ export default function Resultado() {
             mostramos la letra completa.
           </span>
         </div>
+
+        <EraEsta busqueda={busqueda} alResponder={alResponder} />
       </section>
 
       <section className="tarjeta pila" aria-labelledby="otras-candidatas">
