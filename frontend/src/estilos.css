@@ -424,6 +424,116 @@ a:hover {
   color: var(--muted);
 }
 
+/* Forma de buscar */
+.segmentos {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 5px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+
+.segmento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmento[aria-pressed='true'] {
+  background: var(--primario);
+  color: #fff;
+}
+
+/* Micrófono */
+.microfono {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.boton-microfono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  border: none;
+  border-radius: 50%;
+  background: var(--primario);
+  color: #fff;
+  cursor: pointer;
+}
+
+.boton-microfono:hover {
+  background: var(--primario-hover);
+}
+
+.boton-microfono-activo,
+.boton-microfono-activo:hover {
+  border: 3px solid var(--accent);
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.microfono-estado {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.onda {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 52px;
+}
+
+.onda span {
+  width: 6px;
+  height: var(--alto);
+  border-radius: 3px;
+  background: var(--accent);
+  animation: onda 0.9s ease-in-out infinite alternate;
+}
+
+.onda span:nth-child(2n) {
+  animation-delay: 0.15s;
+}
+
+.onda span:nth-child(3n) {
+  animation-delay: 0.3s;
+}
+
+@keyframes onda {
+  from {
+    transform: scaleY(0.35);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda span {
+    animation: none;
+  }
+}
+
 /* Resultado */
 .buscaste {
   font-size: 19px;

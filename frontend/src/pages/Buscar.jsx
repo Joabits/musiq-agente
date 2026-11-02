@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 
 import { predecir } from '../api/cliente.js'
 import { estadoDeBusqueda } from '../busqueda.js'
-import { IconoBuscar } from '../components/Iconos.jsx'
+import { IconoBuscar, IconoMicrofono, IconoTexto } from '../components/Iconos.jsx'
+import Microfono from '../components/Microfono.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
 function etiquetaDePalabras(texto) {
@@ -14,6 +15,7 @@ function etiquetaDePalabras(texto) {
 }
 
 export default function Buscar() {
+  const [modo, setModo] = useState('texto')
   const [texto, setTexto] = useState('')
   const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
@@ -35,6 +37,11 @@ export default function Buscar() {
     }
   }
 
+  function cambiarModo(nuevo) {
+    setModo(nuevo)
+    setError('')
+  }
+
   function alEnviar(evento) {
     evento.preventDefault()
     if (!buscando) buscar(texto, 'texto')
@@ -51,45 +58,74 @@ export default function Buscar() {
         <span className="ceja">Canciones en español</span>
         <h1 className="titulo titulo-portada">¿Qué canción es?</h1>
         <p className="entrada">
-          Escribe un pedazo de la letra y te decimos cómo se llama y quién la canta.
+          Escribe o canta un pedazo de la letra y te decimos cómo se llama y quién la canta.
         </p>
       </header>
 
       <section className="tarjeta pila" aria-label="Buscar una canción">
-        <form className="pila" onSubmit={alEnviar}>
-          <div className="pila-chica">
-            <label htmlFor="fragmento" className="etiqueta">
-              Fragmento de la letra
-            </label>
-            <textarea
-              id="fragmento"
-              className="campo"
-              rows="4"
-              placeholder="Por ejemplo: guardé tu risa en una caja azul"
-              value={texto}
-              onChange={(evento) => setTexto(evento.target.value)}
-              onKeyDown={alPresionarTecla}
-            />
-            <div className="ayuda-campo">
-              <span>Mínimo 3 palabras, máximo 1.000 caracteres</span>
-              <span>{etiquetaDePalabras(texto)}</span>
+        <div role="group" aria-label="Forma de buscar" className="segmentos">
+          <button
+            type="button"
+            className="segmento"
+            aria-pressed={modo === 'texto'}
+            onClick={() => cambiarModo('texto')}
+          >
+            <IconoTexto />
+            Escribir
+          </button>
+          <button
+            type="button"
+            className="segmento"
+            aria-pressed={modo === 'voz'}
+            onClick={() => cambiarModo('voz')}
+          >
+            <IconoMicrofono />
+            Cantar o dictar
+          </button>
+        </div>
+
+        {modo === 'texto' ? (
+          <form className="pila" onSubmit={alEnviar}>
+            <div className="pila-chica">
+              <label htmlFor="fragmento" className="etiqueta">
+                Fragmento de la letra
+              </label>
+              <textarea
+                id="fragmento"
+                className="campo"
+                rows="4"
+                placeholder="Por ejemplo: guardé tu risa en una caja azul"
+                value={texto}
+                onChange={(evento) => setTexto(evento.target.value)}
+                onKeyDown={alPresionarTecla}
+              />
+              <div className="ayuda-campo">
+                <span>Mínimo 3 palabras, máximo 1.000 caracteres</span>
+                <span>{etiquetaDePalabras(texto)}</span>
+              </div>
+              {error && (
+                <p role="alert" className="error">
+                  {error}
+                </p>
+              )}
             </div>
-            {error && (
-              <p role="alert" className="error">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className="hilera">
-            <button type="submit" className="boton-principal" disabled={buscando}>
-              <IconoBuscar tamano={20} grosor={2.4} />
-              {buscando ? 'Buscando…' : 'Buscar canción'}
-            </button>
-            <span className="nota">
-              {usuario ? 'Se guardará en tu historial.' : 'No necesitas cuenta para buscar.'}
-            </span>
-          </div>
-        </form>
+            <div className="hilera">
+              <button type="submit" className="boton-principal" disabled={buscando}>
+                <IconoBuscar tamano={20} grosor={2.4} />
+                {buscando ? 'Buscando…' : 'Buscar canción'}
+              </button>
+              <span className="nota">
+                {usuario ? 'Se guardará en tu historial.' : 'No necesitas cuenta para buscar.'}
+              </span>
+            </div>
+          </form>
+        ) : (
+          <Microfono
+            buscando={buscando}
+            errorBusqueda={error}
+            alBuscar={(transcripcion) => buscar(transcripcion, 'voz')}
+          />
+        )}
       </section>
     </div>
   )
