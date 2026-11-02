@@ -1,6 +1,6 @@
 # Informe técnico — Frontend 1
 
-**Integrante:** Daniel · **Ramas:** `frontend1-daniel` (aplicación) y `frontend1-daniel-modelo` (modelo)
+**Integrante:** Daniel · **Ramas:** `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo), `frontend1-daniel-informe` (informe) y `frontend1-daniel-correcciones` (correcciones)
 
 | Área | Tarea |
 |---|---|
@@ -284,16 +284,16 @@ La base de React le tocaba a Frontend 2, pero hacía falta para empezar.
 | Logo en SVG sin fondo, con la nota en `currentColor` | Se ve nítido en cualquier tamaño y cambia de color con el tema. |
 
 **Cómo se probó:** el frontend no tiene pruebas automatizadas. Se probó en el navegador contra la
-API real: búsqueda, errores de la API, resultado, archivo y tema. La voz se probó con un reconocedor
-simulado. También se midió que no haya desbordes en 138 combinaciones de ancho y estado de pantalla,
-de 280 a 3840 px.
+API real: búsqueda, errores de la API, resultado, archivo y tema. «¿Era esta?» se probó de punta a
+punta con la pantalla de ingreso de Frontend 2: sin sesión lleva a ingresar o crear la cuenta,
+vuelve al resultado, y la respuesta se puede cambiar en el historial. La voz se probó con un
+reconocedor simulado. También se midió que no haya desbordes en 138 combinaciones de ancho y estado
+de pantalla, de 280 a 3840 px.
 
 **Limitaciones:**
 
 - **El micrófono real no está probado.**
 - La búsqueda por voz solo funciona en navegadores con Web Speech API, como Chrome y Edge, y con internet.
-- «¿Era esta?» no se pudo usar de punta a punta desde la interfaz, porque la pantalla de ingreso de
-  Frontend 2 no existe todavía; se probó con un token creado desde la API.
 - «¿Era esta?» no deja elegir la canción correcta, como proponía el reparto, porque la API solo guarda sí o no.
 
 ---
@@ -317,5 +317,5 @@ python -m pytest -q
 
 Se usó Claude (Anthropic), con Claude Code, para proponer y escribir código, pruebas, el notebook y
 este informe, y para ejecutar las comprobaciones. Los commits de los pull requests #7 y #9 llevan
-la línea `Co-Authored-By: Claude`. Este informe también se escribió con esa ayuda, aunque su commit
-no lleve esa línea.
+la línea `Co-Authored-By: Claude`. Los de #11 (este informe) y #14 (correcciones) se hicieron con la
+misma ayuda, aunque no lleven esa línea.

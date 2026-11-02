@@ -12,8 +12,9 @@ con sus commits y pull requests en el historial de Git.
 
 ## Frontend 1
 
-Ramas `frontend1-daniel` (aplicación) y `frontend1-daniel-modelo` (modelo) · detalle técnico
-en [docs/informe_frontend1.md](docs/informe_frontend1.md).
+Ramas `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo),
+`frontend1-daniel-informe` (informe) y `frontend1-daniel-correcciones` (correcciones) · detalle
+técnico en [docs/informe_frontend1.md](docs/informe_frontend1.md).
 
 - **Aplicación:** base de React + Vite (rutas, cliente de la API, sesión y tema claro y
   oscuro); búsqueda por texto y por voz con la Web Speech API; resultado con candidatas y
@@ -26,9 +27,14 @@ en [docs/informe_frontend1.md](docs/informe_frontend1.md).
   análisis de errores del modelo final (`notebooks/02_errores.ipynb`,
   `src/models/errores.py`).
 - **Pull requests:** [#7](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/7),
-  [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9)
+  [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9),
+  [#11](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/11) y
+  [#14](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/14); pases de
+  `staging` a `main`: [#10](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/10)
+  y [#12](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/12).
 - **Uso de IA:** asistido por Claude (Anthropic) en el código, las pruebas y la documentación;
-  los commits de #7 y #9 llevan `Co-Authored-By: Claude`.
+  los commits de #7 y #9 llevan `Co-Authored-By: Claude`. Los de #11 y #14 se hicieron con la
+  misma ayuda, aunque no lleven esa línea.
 
 ## Frontend 2
 
