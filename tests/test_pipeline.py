@@ -57,6 +57,7 @@ def test_main_rapido_guarda_un_modelo_que_carga_la_api(monkeypatch, tmp_path, pa
     metricas = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
     assert (metricas["modo"], metricas["datos"], metricas["canciones"]) == ("rapido", "ejemplo", 6)
     assert set(metricas["prueba_limpia"]) == {"top1", "top5", "artista"}
+    assert set(metricas["prueba_con_errores"]) == {"top1", "top5", "artista"}
     assert set(metricas["lineas_base"]) == {"siempre_la_misma", "busqueda_literal"}
     predictor = Predictor.cargar(tmp_path / "model.joblib", umbral_confianza_baja=0.3)
     assert predictor.predecir("guardé tu risa en una caja azul")["titulo"] == "Ventana Azul"

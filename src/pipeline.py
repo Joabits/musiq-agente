@@ -21,6 +21,7 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 
 from src.config import RAIZ, cargar_params
+from src.data.ruido import con_ruido
 from src.models.experiments import experimentar, modelos, pipeline_ganador, vectorizador
 from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 from src.nlp.preprocessing import TextPreprocessor
@@ -166,6 +167,9 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         "canciones": len(catalogo),
         "fragmentos": {"train": len(train), "test": len(test)},
         "prueba_limpia": evaluar(pipeline, test, catalogo),
+        "prueba_con_errores": evaluar(
+            pipeline, test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)), catalogo
+        ),
         "lineas_base": medir_lineas_base(train, test, catalogo),
         "variantes": variantes,
     }

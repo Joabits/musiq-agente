@@ -171,6 +171,7 @@ usuarios reales. 404 si todavía no se entrenó.
   "canciones": 500,
   "fragmentos": {"train": 8000, "test": 2000},
   "prueba_limpia": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
+  "prueba_con_errores": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
   "lineas_base": {
     "siempre_la_misma": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
     "busqueda_literal": {"top1": 0.0, "top5": 0.0, "artista": 0.0}
@@ -187,6 +188,8 @@ usuarios reales. 404 si todavía no se entrenó.
 
 - `modo`: `"completo"` (con experimentos) o `"rapido"` (`--rapido`, sin `variantes`).
 - `datos`: `"reales"` o `"ejemplo"` (canciones inventadas, solo para desarrollo).
+- `prueba_con_errores`: los mismos fragmentos de `prueba_limpia`, con palabras de menos,
+  sin tildes y con letras cambiadas (`src/data/ruido.py`).
 - `lineas_base`: predecir siempre la canción con más fragmentos y buscar por palabras en
   común, medidas con la misma prueba que `prueba_limpia`.
 - `variantes`: las 12 variantes de NLP por modelo, de mayor a menor acierto top-1 en

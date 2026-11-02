@@ -36,6 +36,11 @@ vectorizador:                # qué hace cada parámetro: src/nlp/vectorizador.p
   max_df: 0.5                # frecuencia máxima: fuera lo que está en más de la mitad
   sublinear_tf: true         # 1 + log(tf)
 
+ruido:                       # prueba con errores: src/data/ruido.py
+  quitar_palabras: 0.2       # proporción de palabras que se pierden
+  borrar_tildes: true
+  cambiar_letras: 0.2        # proporción de las letras que suenan parecido a otra
+
 modelos:
   knn:
     k: [1, 3, 5, 10]
