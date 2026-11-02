@@ -20,20 +20,16 @@ from src.nlp.filtrado import (
     reducir,
     validar_modo,
 )
+from src.nlp.normalizacion import normalizar, quitar_tildes
+from src.nlp.tokenizacion import tokenizar
 
-# Mientras un archivo no esté en staging se usa su versión provisional.
+# Versión provisional solo si limpieza.py todavía no existe; si existe y falla, el error se ve.
 try:
     from src.nlp.limpieza import limpiar_marcas
-except ImportError:
+except ModuleNotFoundError as error:
+    if error.name != "src.nlp.limpieza":
+        raise
     from src.nlp.provisional import limpiar_marcas
-try:
-    from src.nlp.normalizacion import normalizar, quitar_tildes
-except ImportError:
-    from src.nlp.provisional import normalizar, quitar_tildes
-try:
-    from src.nlp.tokenizacion import tokenizar
-except ImportError:
-    from src.nlp.provisional import tokenizar
 
 
 class TextPreprocessor(BaseEstimator, TransformerMixin):
