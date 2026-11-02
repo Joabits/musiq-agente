@@ -102,16 +102,46 @@ def ajustar_a_los_datos(params: dict, etiquetas: pd.Series) -> dict:
     return params
 
 
-def evaluar(pipeline: Pipeline, prueba: pd.DataFrame, catalogo: dict[str, dict]) -> dict:
-    """Acierto top-1, top-5 y de artista sobre los fragmentos de prueba."""
-    probabilidades = pipeline.predict_proba(prueba["fragmento"].tolist())
-    clases = pipeline.classes_
-    top5 = clases[np.argsort(probabilidades, axis=1)[:, ::-1][:, :5]]
-    reales = prueba["etiqueta"].to_numpy()
+def _parecido_por_cancion(pipeline: Pipeline, textos: list[str], artefacto: dict) -> np.ndarray:
+    """Coseno de cada texto con el fragmento más parecido de cada canción, como en la API."""
+    etiquetas = np.asarray(artefacto["etiquetas"])
+    indices = [np.flatnonzero(etiquetas == c) for c in pipeline.classes_]
+    parecido = np.zeros((len(textos), len(indices)))
+    for inicio in range(0, len(textos), 256):  # por lotes: la matriz densa no crece sin límite
+        lote = slice(inicio, inicio + 256)
+        similitudes = (pipeline[:-1].transform(textos[lote]) @ artefacto["vectores"].T).toarray()
+        parecido[lote] = np.stack([similitudes[:, i].max(axis=1) for i in indices], axis=1)
+    return parecido
+
+
+def evaluar(
+    pipeline: Pipeline,
+    prueba: pd.DataFrame,
+    catalogo: dict[str, dict],
+    artefacto: dict | None = None,
+) -> dict:
+    """Acierto top-1, top-5 y de artista sobre los fragmentos de prueba.
+
+    Las candidatas se ordenan como en la API: a igual probabilidad, primero la canción con
+    la frase más parecida (necesita `artefacto`). Sin él, como en las líneas base, una
+    canción con probabilidad 0 no cuenta como candidata.
+    """
+    textos = prueba["fragmento"].tolist()
+    probabilidades = pipeline.predict_proba(textos)
+    if artefacto is not None:
+        desempate, validas = _parecido_por_cancion(pipeline, textos, artefacto), True
+    else:
+        desempate, validas = np.zeros_like(probabilidades), probabilidades > 0
+    orden = np.lexsort((-desempate, -probabilidades), axis=1)[:, :5]
+    top5 = pipeline.classes_[orden]
+    candidatas = np.broadcast_to(validas, probabilidades.shape)[
+        np.arange(len(textos))[:, None], orden
+    ]
+    reales = prueba["etiqueta"].to_numpy()[:, None]
     artista = [catalogo[p]["artista"] for p in top5[:, 0]]
     return {
-        "top1": float(np.mean(top5[:, 0] == reales)),
-        "top5": float(np.mean([r in fila for r, fila in zip(reales, top5, strict=True)])),
+        "top1": float(np.mean(top5[:, 0] == reales[:, 0])),
+        "top5": float(np.mean(((top5 == reales) & candidatas).any(axis=1))),
         "artista": float(np.mean(np.asarray(artista) == prueba["artista"].to_numpy())),
     }
 
@@ -166,10 +196,13 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         "datos": origen,
         "canciones": len(catalogo),
         "fragmentos": {"train": len(train), "test": len(test)},
-        "prueba_limpia": evaluar(pipeline, test, catalogo),
+        "prueba_limpia": evaluar(pipeline, test, catalogo, artefacto),
         "lineas_base": medir_lineas_base(train, test, catalogo),
         "prueba_con_errores": evaluar(
-            pipeline, test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)), catalogo
+            pipeline,
+            test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params)),
+            catalogo,
+            artefacto,
         ),
         "variantes": variantes,
     }
