@@ -964,23 +964,27 @@ a:hover {
   overflow-x: auto;
 }
 
-/* Con el ancho de las columnas fijo, una palabra muy larga nunca ensancha la tabla. */
 .tabla {
   width: 100%;
-  table-layout: fixed;
   border-collapse: collapse;
   font-size: 1rem;
 }
 
-.tabla th:nth-child(1) {
+/* El fragmento lo escribe el usuario: con el ancho de las columnas fijo, una palabra muy larga
+   nunca ensancha la tabla. */
+.tabla-archivo {
+  table-layout: fixed;
+}
+
+.tabla-archivo th:nth-child(1) {
   width: 3.5rem;
 }
 
-.tabla th:nth-child(5) {
+.tabla-archivo th:nth-child(5) {
   width: 7.5rem;
 }
 
-.tabla th:nth-child(6) {
+.tabla-archivo th:nth-child(6) {
   width: 9.5rem;
 }
 
