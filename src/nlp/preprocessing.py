@@ -20,7 +20,6 @@ from src.nlp.filtrado import (
     reducir,
     validar_modo,
 )
-
 from src.nlp.limpieza import limpiar_marcas
 from src.nlp.normalizacion import normalizar, quitar_tildes
 from src.nlp.tokenizacion import tokenizar

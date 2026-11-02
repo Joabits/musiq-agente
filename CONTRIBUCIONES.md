@@ -8,7 +8,7 @@ con sus commits y pull requests en el historial de Git.
 | Frontend 1 | Daniel | Joabits |
 | Frontend 2 | Julio | juliocqd667-sudo |
 | Backend 1 | Fernando Angulo | luisfernandoAngulo28 |
-| Backend 2 | _pendiente_ | _pendiente_ |
+| Backend 2 | Victor Lozada | vicloz2003 |
 
 ## Frontend 1
 
@@ -71,7 +71,26 @@ Rama `backend1-fernando-angulo` · detalle técnico en
 
 ## Backend 2
 
-- **Aplicación:**
-- **NLP:**
-- **Machine learning:**
-- **Pull requests:**
+Rama `backend-2` · endpoints documentados en [docs/api.md](docs/api.md).
+
+- **Aplicación:** API con FastAPI (CORS, Swagger en `/api/docs`, `/api/health`); carga de
+  `models/model.joblib` al iniciar; `POST /api/predict` con las 5 candidatas, la frase más
+  parecida, el aviso de confianza baja y los pasos del preprocesamiento;
+  `POST /api/predict/batch` con errores por fila; `GET /api/catalogo` y `GET /api/metrics`;
+  validaciones de texto y archivo (422 con mensaje claro); pruebas con pytest (100 % de
+  cobertura en `prediccion.py`, `validaciones.py` y los routers de predicción, catálogo y
+  métricas; 96 % en `main.py`).
+- **NLP:** `TextPreprocessor` y `params.yaml`; stop words en dos modos (solo muletillas, o
+  la lista de spaCy más las muletillas); stemming con Snowball y lematización con spaCy.
+- **Machine learning:** GridSearchCV sobre las variantes de NLP (raíces × stop words ×
+  n-gramas) y los 2 modelos (KNN y Naive Bayes); entrenamiento con un comando (`python -m src.pipeline`) y modo rápido
+  (`--rapido`); métricas de la prueba limpia en `metrics.json`.
+- **Pull requests:** [#1](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/1),
+  [#3](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/3),
+  [#5](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/5),
+  [#8](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/8);
+  revisé [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2),
+  [#4](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/4) y
+  [#6](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/6).
+- **Uso de IA:** asistido por Claude (Anthropic); los commits hasta el 31 de octubre llevan
+  `Co-Authored-By: Claude`.

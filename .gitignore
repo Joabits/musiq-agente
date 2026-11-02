@@ -5,9 +5,10 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
-# El modelo se regenera con: python -m src.pipeline
+# El modelo y sus métricas se regeneran con: python -m src.pipeline
 models/*.joblib
 models/*.pkl
+models/metrics.json
 models/cache/
 
 # ---------- Secretos ----------
