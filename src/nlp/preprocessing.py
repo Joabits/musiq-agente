@@ -21,19 +21,9 @@ from src.nlp.filtrado import (
     validar_modo,
 )
 
-# Mientras un archivo no esté en staging se usa su versión provisional.
-try:
-    from src.nlp.limpieza import limpiar_marcas
-except ImportError:
-    from src.nlp.provisional import limpiar_marcas
-try:
-    from src.nlp.normalizacion import normalizar, quitar_tildes
-except ImportError:
-    from src.nlp.provisional import normalizar, quitar_tildes
-try:
-    from src.nlp.tokenizacion import tokenizar
-except ImportError:
-    from src.nlp.provisional import tokenizar
+from src.nlp.limpieza import limpiar_marcas
+from src.nlp.normalizacion import normalizar, quitar_tildes
+from src.nlp.tokenizacion import tokenizar
 
 
 class TextPreprocessor(BaseEstimator, TransformerMixin):
