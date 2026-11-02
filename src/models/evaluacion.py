@@ -3,7 +3,8 @@
 Por qué tres métricas:
 - `top1`: proporción de fragmentos donde la primera canción sugerida es la correcta.
 - `top5`: proporción donde la canción correcta aparece entre las 5 candidatas que
-  muestra la pantalla de resultado (útil cuando dos canciones comparten frases).
+  muestra la pantalla de resultado (con desempate por similitud coseno cuando se
+  dispone de `artefacto`, exactamente igual que en la API).
 - `artista`: proporción donde el artista de la primera sugerencia coincide con el real,
   aunque se confunda otra canción del mismo intérprete.
 
@@ -25,16 +26,46 @@ from src.data.ruido import con_ruido
 from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 
 
-def evaluar(pipeline: Pipeline, prueba: pd.DataFrame, catalogo: dict[str, dict]) -> dict:
-    """Acierto top-1, top-5 y de artista sobre un conjunto de fragmentos de prueba."""
-    probabilidades = pipeline.predict_proba(prueba["fragmento"].tolist())
-    clases = pipeline.classes_
-    top5 = clases[np.argsort(probabilidades, axis=1)[:, ::-1][:, :5]]
-    reales = prueba["etiqueta"].to_numpy()
+def _parecido_por_cancion(pipeline: Pipeline, textos: list[str], artefacto: dict) -> np.ndarray:
+    """Coseno de cada texto con el fragmento más parecido de cada canción, como en la API."""
+    etiquetas = np.asarray(artefacto["etiquetas"])
+    indices = [np.flatnonzero(etiquetas == c) for c in pipeline.classes_]
+    parecido = np.zeros((len(textos), len(indices)))
+    for inicio in range(0, len(textos), 256):  # por lotes: la matriz densa no crece sin límite
+        lote = slice(inicio, inicio + 256)
+        similitudes = (pipeline[:-1].transform(textos[lote]) @ artefacto["vectores"].T).toarray()
+        parecido[lote] = np.stack([similitudes[:, i].max(axis=1) for i in indices], axis=1)
+    return parecido
+
+
+def evaluar(
+    pipeline: Pipeline,
+    prueba: pd.DataFrame,
+    catalogo: dict[str, dict],
+    artefacto: dict | None = None,
+) -> dict:
+    """Acierto top-1, top-5 y de artista sobre los fragmentos de prueba.
+
+    Las candidatas se ordenan como en la API: a igual probabilidad, primero la canción con
+    la frase más parecida (necesita `artefacto`). Sin él, como en las líneas base, una
+    canción con probabilidad 0 no cuenta como candidata.
+    """
+    textos = prueba["fragmento"].tolist()
+    probabilidades = pipeline.predict_proba(textos)
+    if artefacto is not None:
+        desempate, validas = _parecido_por_cancion(pipeline, textos, artefacto), True
+    else:
+        desempate, validas = np.zeros_like(probabilidades), probabilidades > 0
+    orden = np.lexsort((-desempate, -probabilidades), axis=1)[:, :5]
+    top5 = pipeline.classes_[orden]
+    candidatas = np.broadcast_to(validas, probabilidades.shape)[
+        np.arange(len(textos))[:, None], orden
+    ]
+    reales = prueba["etiqueta"].to_numpy()[:, None]
     artista = [catalogo[p]["artista"] for p in top5[:, 0]]
     return {
-        "top1": float(np.mean(top5[:, 0] == reales)),
-        "top5": float(np.mean([r in fila for r, fila in zip(reales, top5, strict=True)])),
+        "top1": float(np.mean(top5[:, 0] == reales[:, 0])),
+        "top5": float(np.mean(((top5 == reales) & candidatas).any(axis=1))),
         "artista": float(np.mean(np.asarray(artista) == prueba["artista"].to_numpy())),
     }
 
@@ -42,7 +73,7 @@ def evaluar(pipeline: Pipeline, prueba: pd.DataFrame, catalogo: dict[str, dict])
 def medir_lineas_base(
     train: pd.DataFrame, test: pd.DataFrame, catalogo: dict[str, dict]
 ) -> dict[str, dict]:
-    """Evalúa las dos líneas base sobre la misma prueba y con las mismas tres métricas."""
+    """Las líneas base con la misma prueba y las mismas métricas que el modelo."""
     x, y = train["fragmento"].tolist(), train["etiqueta"].tolist()
     return {
         "siempre_la_misma": evaluar(siempre_la_misma_cancion().fit(x, y), test, catalogo),
@@ -56,14 +87,15 @@ def evaluar_tres_pruebas(
     test: pd.DataFrame,
     catalogo: dict[str, dict],
     params: dict | None = None,
+    artefacto: dict | None = None,
     usuarios_reales: dict | None = None,
 ) -> dict:
     """Ejecuta la prueba limpia, la prueba con errores, las líneas base y une usuarios reales."""
     params = params or cargar_params()
     test_con_errores = test.assign(fragmento=con_ruido(test["fragmento"].tolist(), params))
     resultado = {
-        "prueba_limpia": evaluar(pipeline, test, catalogo),
-        "prueba_con_errores": evaluar(pipeline, test_con_errores, catalogo),
+        "prueba_limpia": evaluar(pipeline, test, catalogo, artefacto),
+        "prueba_con_errores": evaluar(pipeline, test_con_errores, catalogo, artefacto),
         "lineas_base": medir_lineas_base(train, test, catalogo),
     }
     if usuarios_reales is not None:
@@ -95,4 +127,3 @@ def tabla_comparativa_pruebas(metricas: dict) -> pd.DataFrame:
                 "artista": round(100 * valores["artista"], 1),
             })
     return pd.DataFrame(filas)
-
