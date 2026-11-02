@@ -42,7 +42,11 @@ def test_evaluar_cumple_jerarquia_top1_menor_o_igual_a_top5_y_artista():
 def test_evaluar_tres_pruebas_incluye_limpia_errores_lineas_base_y_usuarios():
     params, train, test, catalogo = _preparar_datos()
     modelo = crear_nb(params).fit(train["fragmento"].tolist(), train["etiqueta"].tolist())
-    usuarios = {"respuestas": 4, "acierto": 75.0, "por_origen": {"texto": {"respuestas": 4, "acierto": 75.0}}}
+    usuarios = {
+        "respuestas": 4,
+        "acierto": 75.0,
+        "por_origen": {"texto": {"respuestas": 4, "acierto": 75.0}},
+    }
     res = evaluar_tres_pruebas(modelo, train, test, catalogo, params, usuarios_reales=usuarios)
 
     assert set(res) == {"prueba_limpia", "prueba_con_errores", "lineas_base", "usuarios_reales"}

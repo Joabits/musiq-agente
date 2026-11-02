@@ -3,7 +3,6 @@
 import copy
 
 import pandas as pd
-import pytest
 
 from src.config import cargar_params
 from src.data.catalogo import resumen_del_catalogo

@@ -26,7 +26,9 @@ def test_limpiar_marcas_quita_etiquetas_y_basura_de_genius(entrada, esperado):
 
 
 def test_limpiar_marcas_conserva_saltos_de_linea_entre_versos():
-    letra = "[Verso 1]\nPrimera línea del verso\nSegunda línea del verso (x2)\n[Coro]\nTercera línea"
+    letra = (
+        "[Verso 1]\nPrimera línea del verso\nSegunda línea del verso (x2)\n[Coro]\nTercera línea"
+    )
     assert limpiar_marcas(letra) == (
         "Primera línea del verso\nSegunda línea del verso\n\nTercera línea"
     )
@@ -39,7 +41,8 @@ def test_limpiar_marcas_evita_token_x_suelto_al_normalizar():
 
 
 def test_limpiar_marcas_no_altera_palabras_con_x():
-    assert limpiar_marcas("extraño tu xilófono y el taxi xyz") == "extraño tu xilófono y el taxi xyz"
+    texto = "extraño tu xilófono y el taxi xyz"
+    assert limpiar_marcas(texto) == texto
 
 
 def test_limpiar_marcas_rechaza_no_cadenas():
