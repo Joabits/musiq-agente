@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { predecir } from '../api/cliente.js'
 import { estadoDeBusqueda } from '../busqueda.js'
-import { IconoBuscar, IconoMicrofono, IconoTexto } from '../components/Iconos.jsx'
+import { IconoBuscar, IconoMicrofono, IconoSubir, IconoTexto } from '../components/Iconos.jsx'
 import Microfono from '../components/Microfono.jsx'
 import UltimasBusquedas from '../components/UltimasBusquedas.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
@@ -131,6 +131,14 @@ export default function Buscar() {
 
       <div className="dos-columnas">
         <UltimasBusquedas />
+        <Link to="/archivo" className="tarjeta tarjeta-chica tarjeta-enlace">
+          <span className="icono-en-caja">
+            <IconoSubir tamano={22} />
+          </span>
+          <span className="subtitulo subtitulo-chico">¿Tienes varios fragmentos?</span>
+          <span className="suave">Sube un .csv o .txt y búscalos todos a la vez.</span>
+          <strong>Subir archivo →</strong>
+        </Link>
       </div>
     </div>
   )
