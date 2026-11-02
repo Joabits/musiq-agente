@@ -414,6 +414,16 @@ a:hover {
   font-weight: 700;
 }
 
+/* Buscar */
+.ayuda-campo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* Resultado */
 .buscaste {
   font-size: 19px;
