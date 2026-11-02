@@ -16,14 +16,13 @@ from datetime import date
 from pathlib import Path
 
 import joblib
-import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
 from src.config import RAIZ, cargar_params
 from src.data.ruido import con_ruido
+from src.models.evaluacion import evaluar, medir_lineas_base
 from src.models.experiments import experimentar, modelos, pipeline_ganador, vectorizador
-from src.models.lineas_base import BusquedaLiteral, siempre_la_misma_cancion
 from src.nlp.preprocessing import TextPreprocessor
 
 MODELO_PATH = RAIZ / "models" / "model.joblib"
@@ -100,31 +99,6 @@ def ajustar_a_los_datos(params: dict, etiquetas: pd.Series) -> dict:
     por_particion = len(etiquetas) * (cv - 1) // max(cv, 1)
     params["modelos"]["knn"]["k"] = [k for k in params["modelos"]["knn"]["k"] if k <= por_particion]
     return params
-
-
-def evaluar(pipeline: Pipeline, prueba: pd.DataFrame, catalogo: dict[str, dict]) -> dict:
-    """Acierto top-1, top-5 y de artista sobre los fragmentos de prueba."""
-    probabilidades = pipeline.predict_proba(prueba["fragmento"].tolist())
-    clases = pipeline.classes_
-    top5 = clases[np.argsort(probabilidades, axis=1)[:, ::-1][:, :5]]
-    reales = prueba["etiqueta"].to_numpy()
-    artista = [catalogo[p]["artista"] for p in top5[:, 0]]
-    return {
-        "top1": float(np.mean(top5[:, 0] == reales)),
-        "top5": float(np.mean([r in fila for r, fila in zip(reales, top5, strict=True)])),
-        "artista": float(np.mean(np.asarray(artista) == prueba["artista"].to_numpy())),
-    }
-
-
-def medir_lineas_base(
-    train: pd.DataFrame, test: pd.DataFrame, catalogo: dict[str, dict]
-) -> dict[str, dict]:
-    """Las líneas base con la misma prueba y las mismas métricas que el modelo."""
-    x, y = train["fragmento"].tolist(), train["etiqueta"].tolist()
-    return {
-        "siempre_la_misma": evaluar(siempre_la_misma_cancion().fit(x, y), test, catalogo),
-        "busqueda_literal": evaluar(BusquedaLiteral().fit(x, y), test, catalogo),
-    }
 
 
 def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, dict]:
