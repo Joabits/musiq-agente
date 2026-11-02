@@ -84,3 +84,34 @@ def test_lineas_base_se_miden_con_la_misma_prueba_que_el_modelo():
     for metricas in medidas.values():
         assert set(metricas) == {"top1", "top5", "artista"}
         assert metricas["top5"] >= metricas["top1"]
+
+
+def _knn_k1(params):
+    """KNN con k=1: da 100 % a la canción del vecino y 0 % a todas las demás."""
+    p = copy.deepcopy(params)
+    p["entrenamiento"]["rapido"] = {"modelo": "knn", "parametros": {"n_neighbors": 1}}
+    return p
+
+
+def test_top5_ordena_los_empates_como_la_api(params):
+    artefacto, metricas = pipeline.entrenar(rapido=True, params=_knn_k1(params))
+    datos, _ = pipeline.cargar_datos(params)
+    prueba = datos[datos["particion"] == "test"]
+    modelo, catalogo = artefacto["pipeline"], artefacto["catalogo"]
+    con_desempate = pipeline.evaluar(modelo, prueba, catalogo, artefacto)
+    assert metricas["prueba_limpia"] == con_desempate
+    # Sin desempate, las canciones con 0 % no cuentan: el top-5 de KNN k=1 es su top-1.
+    sin_desempate = pipeline.evaluar(modelo, prueba, catalogo)
+    assert sin_desempate["top5"] == sin_desempate["top1"]
+    assert con_desempate["top5"] >= sin_desempate["top5"]
+
+
+def test_top5_es_estable_con_empates(params):
+    artefacto, _ = pipeline.entrenar(rapido=True, params=_knn_k1(params))
+    datos, _ = pipeline.cargar_datos(params)
+    prueba = datos[datos["particion"] == "test"]
+    medidas = {
+        str(pipeline.evaluar(artefacto["pipeline"], prueba, artefacto["catalogo"], artefacto))
+        for _ in range(3)
+    }
+    assert len(medidas) == 1
