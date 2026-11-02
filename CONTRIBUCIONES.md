@@ -66,15 +66,17 @@ Rama `backend-2` · endpoints documentados en [docs/api.md](docs/api.md).
   parecida, el aviso de confianza baja y los pasos del preprocesamiento;
   `POST /api/predict/batch` con errores por fila; `GET /api/catalogo` y `GET /api/metrics`;
   validaciones de texto y archivo (422 con mensaje claro); pruebas con pytest (100 % de
-  cobertura en la API).
+  cobertura en `prediccion.py`, `validaciones.py` y los routers de predicción, catálogo y
+  métricas; 96 % en `main.py`).
 - **NLP:** `TextPreprocessor` y `params.yaml`; stop words en dos modos (solo muletillas, o
   la lista de spaCy más las muletillas); stemming con Snowball y lematización con spaCy.
-- **Machine learning:** GridSearchCV sobre las 8 variantes de NLP y los 2 modelos (KNN y
-  Naive Bayes); entrenamiento con un comando (`python -m src.pipeline`) y modo rápido
+- **Machine learning:** GridSearchCV sobre las variantes de NLP (raíces × stop words ×
+  n-gramas) y los 2 modelos (KNN y Naive Bayes); entrenamiento con un comando (`python -m src.pipeline`) y modo rápido
   (`--rapido`); métricas de la prueba limpia en `metrics.json`.
 - **Pull requests:** [#1](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/1),
   [#3](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/3),
-  [#5](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/5);
+  [#5](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/5),
+  [#8](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/8);
   revisé [#2](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/2),
   [#4](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/4) y
   [#6](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/6).
