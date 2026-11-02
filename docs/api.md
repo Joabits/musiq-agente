@@ -171,13 +171,15 @@ usuarios reales. 404 si todavía no se entrenó.
   "canciones": 500,
   "fragmentos": {"train": 8000, "test": 2000},
   "prueba_limpia": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
+  "prueba_con_errores": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
   "lineas_base": {
     "siempre_la_misma": {"top1": 0.0, "top5": 0.0, "artista": 0.0},
     "busqueda_literal": {"top1": 0.0, "top5": 0.0, "artista": 0.0}
   },
   "variantes": [
-    {"reduccion": "lema", "stopwords": "muletillas", "ngram_range": [1, 2],
-     "modelo": "knn", "parametros": {"n_neighbors": 5, "weights": "distance"},
+    {"reduccion": "lema", "stopwords": "muletillas", "analyzer": "word",
+     "ngram_range": [1, 2], "modelo": "knn",
+     "parametros": {"n_neighbors": 5, "weights": "distance"},
      "top1_cv": 0.0}
   ],
   "usuarios_reales": {"respuestas": 0, "acierto": null, "por_origen": {}}
@@ -186,10 +188,13 @@ usuarios reales. 404 si todavía no se entrenó.
 
 - `modo`: `"completo"` (con experimentos) o `"rapido"` (`--rapido`, sin `variantes`).
 - `datos`: `"reales"` o `"ejemplo"` (canciones inventadas, solo para desarrollo).
+- `prueba_con_errores`: los mismos fragmentos de `prueba_limpia`, con palabras de menos,
+  sin tildes y con letras cambiadas (`src/data/ruido.py`).
 - `lineas_base`: predecir siempre la canción con más fragmentos y buscar por palabras en
   común, medidas con la misma prueba que `prueba_limpia`.
-- `variantes`: las 8 variantes de NLP por modelo, de mayor a menor acierto top-1 en
-  validación cruzada.
+- `variantes`: las 12 variantes de NLP por modelo, de mayor a menor acierto top-1 en
+  validación cruzada. `analyzer` es `"word"` (n-gramas de palabras) o `"char_wb"` (de
+  caracteres).
 - `usuarios_reales`: porcentaje de respuestas «Sí, era esta», en total y por origen; es
   `null` si la base de datos no está disponible.
 
