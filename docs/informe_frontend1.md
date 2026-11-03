@@ -9,11 +9,11 @@
 | Machine learning | Naive Bayes multinomial; ajuste para 500 canciones; análisis de errores; aviso de confianza baja |
 | Aplicación | Búsqueda por texto y por voz, resultado, «¿Era esta?», carga por archivo, catálogo con buscador, base de React y diseño para todos los tamaños de pantalla |
 
-> **Con qué datos están medidos los resultados.** Las secciones 1 a 4 se midieron antes de que
+> **Con qué datos están medidos los resultados.** Las secciones 1 a 3 se midieron antes de que
 > existiera el catálogo real, con las 10 canciones inventadas de `data/ejemplo/letras_ejemplo.csv`:
 > 104 fragmentos para entrenar y 26 para probar, con la división de `docs/informe_backend1.md`
 > (sección 6.3). Cada fragmento de prueba vale casi 4 puntos, así que esas cifras solo indican qué
-> revisar. Los resultados con el catálogo real de 500 canciones están en la sección 7.
+> revisar. Las secciones 4 y 7 ya usan el catálogo real de 500 canciones.
 
 ---
 
@@ -174,7 +174,7 @@ pasadas con distinta semilla.
   no separa bien las variantes.
 - **Búsqueda literal:** con texto limpio gana por un fragmento, lo que no permite concluir nada.
   Con errores se invierte. Era la hipótesis pendiente en `docs/informe_backend1.md` (sección 6.4),
-  y hay que confirmarla con el catálogo real.
+  y el catálogo real la confirma (sección 4.4).
 
 ---
 
@@ -182,76 +182,82 @@ pasadas con distinta semilla.
 
 Código: `notebooks/02_errores.ipynb`, `src/models/errores.py`. Pruebas: `tests/test_errores.py`.
 
-El notebook entrena el modelo que eligen los experimentos, y usa el catálogo real por sí solo en
-cuanto exista `data/processed/fragmentos.csv`.
+El notebook entrena el modelo que eligen los experimentos y usa el catálogo real si existe
+`data/processed/fragmentos.csv`. Con datos reales no muestra versos, solo títulos y conteos,
+porque las letras no se suben a Git. Esta sección ya está medida con el catálogo de 500
+canciones: 2.536 fragmentos de prueba que el modelo no vio.
 
 ### 4.1 Dónde falla
 
-El modelo final falla en **8 de los 26** fragmentos de prueba:
-
-- Todos los errores caen en 5 de las 10 canciones.
-- En 4 de los 8, la canción correcta sí está entre las 5 candidatas.
-- Con menos palabras acierta menos: 50,0 % con 3 palabras contra 69,2 % con 6.
+- **Modelo final:** Naive Bayes con α = 0,001, stem, solo muletillas y palabras 1–2. Acierta
+  51,7 % en top-1 y falla en 1.226 de los 2.536 fragmentos.
+- **Las 5 candidatas ayudan poco:** solo en 215 de los errores (18 %) la canción correcta está
+  entre ellas.
+- **Los errores están repartidos:** 435 de las 500 canciones tienen al menos uno, y la mitad de
+  los errores cae en 110 canciones. Las que nunca acierta son sobre todo canciones largas, como las
+  sesiones de Bizarrap.
+- **Con menos palabras acierta menos:** 32,3 % con 3 palabras contra 42,9 % con 6.
 
 ### 4.2 Por qué falla
 
-Se comparó lo que vio el modelo (el texto después del NLP) con el fragmento más parecido de cada
-canción.
+Causas en 300 errores al azar (un error puede tener varias):
 
-| Fragmento | Eligió | Qué pasó |
-|---|---|---|
-| contando las olas que no van | Bailando Contigo | «olas» no aparece en entrenamiento; gana por «van» y «las» |
-| olas que no van a volver | Bailando Contigo | «olas» tampoco; gana por «van» |
-| la escondí debajo de mi cama | Calle de Arena | «debajo» y «cama» son desconocidas; «escondí» y «se esconde» dan la misma raíz |
-| y un plato de pescado para | Ventanas Abiertas | «plato» y «pescado» son desconocidas; el stem convierte «para» en «par», como en «de par en par» |
-| me espera con la mesa servida | Río Abajo | Casi un empate: 0,72 con su canción y 0,74 con «en la orilla me esperan con» |
-| lleva tu nombre pintado en el | Domingo Gris (mismo artista) | Parecido 0,00 con los fragmentos de su canción |
-| la abro despacio y vuelve la | Corazón de Tren | «abro» y «despacio» son desconocidas; casi un empate: 0,35 contra 0,38 |
-| pero hoy me quedo pensando en | Luna Tardía | «pensando» es desconocida; quedan palabras comunes como «hoy» |
+| Causa | Errores |
+|---|---|
+| Se parece más a un fragmento de la elegida que a cualquiera de la suya | 86,7 % |
+| Tiene palabras fuera del vocabulario | 35,0 % |
+| La elegida es del mismo artista | 13,7 % |
+| No comparte nada con su canción | 3,3 % |
+| La elegida es otra versión (remix, en vivo) | 0,7 % |
 
-Las causas, de mayor a menor peso:
+1. **El verso casi no se parece al resto de su canción.** Es la causa principal. En los 10
+   ejemplos del notebook, el parecido con su canción va de 0,04 a 0,18. Al armar los fragmentos
+   se quitan los repetidos: cada estribillo cae una sola vez, en entrenamiento o en prueba, y lo que
+   se prueba son sobre todo versos que el modelo no vio de ninguna forma.
+2. **Las palabras desconocidas pesan menos que con las canciones inventadas:** allí las tenían
+   los 8 errores; con el catálogo real, el 35 %.
+3. **Los remixes casi no pesan**, porque el armado del catálogo ya los descarta (sección 7.1).
 
-1. **Las palabras que identifican la canción no están en entrenamiento.** Los 8 errores tienen
-   palabras fuera del vocabulario. Con más fragmentos por canción debería bajar; hay que comprobarlo.
-2. **Sin esas palabras deciden las comunes**, como «van» o «las».
-3. **Hay frases que dos canciones casi comparten.**
-4. **El stem a veces junta palabras distintas**, como «para» y «par».
+### 4.3 El aviso de confianza baja
 
-### 4.3 El aviso de confianza baja no funciona
+La aplicación avisa «No la reconozco con seguridad». Con versos que el modelo no vio:
 
-La aplicación avisa «No la reconozco con seguridad» si la probabilidad queda por debajo de 30 %
-(`umbral_confianza_baja`). En esta prueba, ningún error da el aviso:
+| Señal | Promedio en aciertos | Promedio en errores | Errores con aviso | Aciertos con aviso |
+|---|---|---|---|---|
+| Probabilidad con KNN | 1,00 | 1,00 | 0 % | 0 % |
+| Probabilidad con Naive Bayes, aviso bajo 30 % | 0,91 | 0,33 | 58 % | 4 % |
+| Parecido con el catálogo, aviso bajo 0,4 | 0,64 | 0,29 | 88 % | 16 % |
 
-| Señal | En aciertos | En errores | Errores con aviso |
-|---|---|---|---|
-| Probabilidad con KNN k = 1 | 100 % | 100 % | 0 de 8 |
-| Probabilidad con Naive Bayes | 98 % | 83 % | 0 de 12 |
-| Parecido con el catálogo (KNN), promedio | 0,71 | 0,51 | 7 de 8 si se avisa por debajo de 0,6, a costa de 3 de los 18 aciertos |
+Con las canciones inventadas, la probabilidad no avisaba en ningún error. Con el catálogo real,
+Naive Bayes ya avisa en más de la mitad, y el parecido separa todavía mejor. La API usa el modelo
+que aprendió toda la letra y combina las dos señales (sección 7.3).
 
 ### 4.4 Con los errores del usuario
 
-| Prueba | KNN, palabras 1 | KNN, caracteres 3–5 | Naive Bayes, palabras 1 | Naive Bayes, caracteres 3–5 |
-|---|---|---|---|---|
-| Sin errores | 69,2 % | 69,2 % | 69,2 % | 53,8 % |
-| Palabras de menos | 67,7 % | 64,6 % | 64,6 % | 55,2 % |
-| Sin tildes | 69,2 % | 69,2 % | 65,4 % | 50,0 % |
-| Letras cambiadas | 64,8 % | 68,1 % | 58,7 % | 52,3 % |
-| Todos a la vez | 63,1 % | 62,9 % | 51,7 % | 50,6 % |
+| Prueba | Top-1 | Top-5 |
+|---|---|---|
+| Sin errores | 51,7 % | 60,1 % |
+| Palabras de menos | 48,8 % | 57,5 % |
+| Sin tildes | 51,1 % | 59,7 % |
+| Letras cambiadas | 49,0 % | 58,3 % |
+| Todos a la vez | 44,7 % | 54,4 % |
 
-- **Lo que más pesa en el modelo final son las letras cambiadas.**
-- **Los caracteres toleran mejor las letras cambiadas**, pero no siempre ganan: con todo junto
-  empatan en KNN. En Naive Bayes pierden mucho menos, pero parten más abajo.
-- **Las tildes importan según la reducción.** Con stem no cambian el acierto del modelo final. Con
-  lema, Naive Bayes baja, porque spaCy las necesita: «está» da «estar», pero «esta» da «este».
+- **TF-IDF aguanta mejor los errores que la búsqueda literal.** Con todos los errores a la vez,
+  la búsqueda literal baja de 40,6 % a 30,6 %, y la ventaja del modelo crece de 11 a 14 puntos. Se
+  confirma la hipótesis de `docs/informe_backend1.md` (sección 6.4).
+- **Sin tildes casi no cambia**, porque el stem las quita igual.
+- **Los n-gramas de caracteres no ganan con el catálogo real.** Con letras cambiadas, Naive Bayes
+  logra 44,7 % con caracteres contra 49,0 % con palabras 1–2, y KNN 42,9 % contra 46,1 %. Con las
+  canciones inventadas parecía lo contrario.
 
 ### 4.5 Qué conviene hacer
 
-1. Volver a ejecutar el notebook con el catálogo real y reescribir sus conclusiones. Sigue
-   pendiente: el notebook todavía muestra las canciones inventadas.
-2. Basar `confianza_baja` en el parecido, no en la probabilidad (`backend/app/prediccion.py`), y
-   ajustar el corte con datos reales. Hecho con el catálogo real (sección 7.3).
-3. Mirar también `prueba_con_errores` al elegir el modelo: los experimentos eligen solo con texto limpio.
-4. Mantener las 5 candidatas y pedir fragmentos largos, como ya hace la pantalla de resultado.
+1. **Pedir el estribillo o dos líneas.** Con versos ya aprendidos, el modelo final acierta entre
+   95 % y 97 % con una sola línea (sección 7.2).
+2. **Mantener el aviso combinado** y volver a ajustar el corte si cambia el catálogo.
+3. **Mirar también `prueba_con_errores` al elegir el modelo:** los experimentos eligen solo con
+   texto limpio.
+4. **Mantener las 5 candidatas y pedir fragmentos largos**, como ya hace la pantalla de resultado.
 
 ---
 
@@ -403,8 +409,6 @@ Con 0,35 se escapaban 2 de las frases inventadas.
 
 ### 7.4 Limitaciones
 
-- **Notebook pendiente:** `notebooks/02_errores.ipynb` y la sección 4 siguen con las canciones
-  inventadas.
 - **Micrófono:** no se probó con estas canciones.
 - **Clonar desde cero tarda:** la primera descarga lleva más de una hora, porque LRCLIB limita
   los pedidos y HuggingFace suma unos 20 minutos. Para la presentación conviene copiar `data/` y
