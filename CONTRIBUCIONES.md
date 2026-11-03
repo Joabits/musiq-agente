@@ -34,6 +34,8 @@ Ramas `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo),
   `src/models/errores.py`); ajuste de `alpha` y `max_features` para 500 canciones, modelo
   final con toda la letra y aviso de confianza baja por parecido
   (`backend/app/prediccion.py`).
+- **Presentación:** diapositivas finales con las cifras del catálogo real y notas para el
+  expositor (`docs/presentacion_musiq.pptx`).
 - **Pull requests:** [#7](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/7),
   [#9](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/9),
   [#11](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/11),
