@@ -3,8 +3,9 @@
     python -m src.pipeline            # experimentos, modelo ganador y métricas
     python -m src.pipeline --rapido   # sin experimentos: la configuración de params.yaml
 
-Lee los fragmentos de `entrenamiento.datos` (params.yaml). Mientras no exista ese
-archivo usa las canciones inventadas de src/modelo_provisional.py.
+Lee los fragmentos de `entrenamiento.datos` (params.yaml). Si no existe ese archivo lo arma
+con src/data/fragmentos.py y, si no puede, falla con un mensaje. Las canciones inventadas de
+src/modelo_provisional.py solo se usan con --sin-descargar.
 """
 
 import argparse
@@ -150,7 +151,11 @@ def entrenar(rapido: bool = False, params: dict | None = None) -> tuple[dict, di
         ),
         "variantes": variantes,
     }
-    return artefacto, metricas
+    # Las métricas ya se midieron con el 20 % reservado. El modelo que usa la aplicación aprende
+    # toda la letra: si no, nunca reconocería un coro que haya caído en la prueba.
+    fragmentos, etiquetas = datos["fragmento"].tolist(), datos["etiqueta"].tolist()
+    pipeline.fit(fragmentos, etiquetas)
+    return empaquetar(pipeline, nombre, fragmentos, etiquetas, catalogo), metricas
 
 
 def main(argumentos: list[str] | None = None) -> None:
@@ -169,10 +174,7 @@ def main(argumentos: list[str] | None = None) -> None:
     if not ruta_datos.exists() and not args.sin_descargar:
         from src.data.fragmentos import main as preparar_datos
 
-        try:
-            preparar_datos([])
-        except Exception as exc:
-            log.warning("No se pudo preparar %s (%s); se usará el respaldo.", ruta_datos, exc)
+        preparar_datos([])
 
     artefacto, metricas = entrenar(rapido=args.rapido, params=params)
     ruta_modelo = guardar(artefacto, Path(MODELO_PATH))
