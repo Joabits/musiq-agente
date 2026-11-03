@@ -11,7 +11,7 @@ CANDIDATAS = 5
 
 
 class Predictor:
-    def __init__(self, artefacto: dict, umbral_confianza_baja: float):
+    def __init__(self, artefacto: dict, umbral_confianza_baja: float, umbral_parecido: float = 0.0):
         self.pipeline = artefacto["pipeline"]
         self.nombre = artefacto["nombre"]
         self.entrenado_en = artefacto["entrenado_en"]
@@ -19,12 +19,15 @@ class Predictor:
         self.fragmentos = artefacto["fragmentos"]
         self.vectores = artefacto["vectores"]
         self.umbral = umbral_confianza_baja
+        self.umbral_parecido = umbral_parecido
         etiquetas = np.asarray(artefacto["etiquetas"])
         self._indices = {e: np.flatnonzero(etiquetas == e) for e in self.catalogo}
 
     @classmethod
-    def cargar(cls, ruta: str | Path, umbral_confianza_baja: float) -> "Predictor":
-        return cls(joblib.load(ruta), umbral_confianza_baja)
+    def cargar(
+        cls, ruta: str | Path, umbral_confianza_baja: float, umbral_parecido: float = 0.0
+    ) -> "Predictor":
+        return cls(joblib.load(ruta), umbral_confianza_baja, umbral_parecido)
 
     def predecir(self, texto: str) -> dict:
         pasos = self.pipeline.named_steps["prep"].procesar_con_pasos(texto)
@@ -43,11 +46,14 @@ class Predictor:
             for i in orden
         ]
         mejor = modelo.classes_[orden[0]]
+        # Naive Bayes está casi siempre muy seguro, hasta con un texto que no es de ninguna canción:
+        # además de la probabilidad, se mira si algún fragmento del catálogo se parece de verdad.
+        sin_parecido = float(similitudes.max()) < self.umbral_parecido
         return {
             **candidatas[0],
             "candidatas": candidatas,
             "frase": self._frase_mas_parecida(similitudes, mejor),
-            "confianza_baja": candidatas[0]["probabilidad"] < self.umbral,
+            "confianza_baja": candidatas[0]["probabilidad"] < self.umbral or sin_parecido,
             "pasos": pasos,
         }
 

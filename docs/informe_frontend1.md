@@ -1,19 +1,19 @@
 # Informe técnico — Frontend 1
 
-**Integrante:** Daniel · **Ramas:** `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo), `frontend1-daniel-informe` (informe) y `frontend1-daniel-correcciones` (correcciones)
+**Integrante:** Daniel · **Ramas:** `frontend1-daniel` (aplicación), `frontend1-daniel-modelo` (modelo), `frontend1-daniel-informe` (informe), `frontend1-daniel-correcciones` (correcciones) y `frontend1-daniel-canciones-demo` (catálogo de 500 canciones)
 
 | Área | Tarea |
 |---|---|
+| Datos | Catálogo de 500 canciones: lista de la demostración desde LRCLIB y las más vistas del espejo de Genius |
 | NLP | Vectorizador TF-IDF con n-gramas de palabras y de caracteres; ruido simulado |
-| Machine learning | Naive Bayes multinomial; análisis de errores del modelo final |
-| Aplicación | Búsqueda por texto y por voz, resultado, «¿Era esta?», carga por archivo, base de React y diseño para todos los tamaños de pantalla |
+| Machine learning | Naive Bayes multinomial; ajuste para 500 canciones; análisis de errores; aviso de confianza baja |
+| Aplicación | Búsqueda por texto y por voz, resultado, «¿Era esta?», carga por archivo, catálogo con buscador, base de React y diseño para todos los tamaños de pantalla |
 
-> **Con qué datos están medidos los resultados.** El catálogo real todavía no existe. Todo se
-> midió con las 10 canciones inventadas de `data/ejemplo/letras_ejemplo.csv`: 104 fragmentos
-> para entrenar y 26 para probar, con la división de `docs/informe_backend1.md` (sección 6.3).
-> Cada fragmento de prueba vale casi 4 puntos, así que las diferencias pequeñas no significan
-> nada. Estas cifras indican qué revisar, no cómo se comportará el modelo con canciones
-> reales. Hay que repetirlas con el catálogo real.
+> **Con qué datos están medidos los resultados.** Las secciones 1 a 3 se midieron antes de que
+> existiera el catálogo real, con las 10 canciones inventadas de `data/ejemplo/letras_ejemplo.csv`:
+> 104 fragmentos para entrenar y 26 para probar, con la división de `docs/informe_backend1.md`
+> (sección 6.3). Cada fragmento de prueba vale casi 4 puntos, así que esas cifras solo indican qué
+> revisar. Las secciones 4 y 7 ya usan el catálogo real de 500 canciones.
 
 ---
 
@@ -35,7 +35,7 @@ Código: `src/nlp/vectorizador.py`. Parámetros: `params.yaml`. Pruebas: `tests/
 |---|---|---|
 | `analyzer` | `word` | Corta en palabras. `char_wb` corta en caracteres dentro de cada palabra. |
 | `ngram_range` | `[1, 2]` | Palabras sueltas y pares de palabras. Con `char_wb`, `[3, 5]`. |
-| `max_features` | 20000 | Tamaño máximo del vocabulario. Con los datos de ejemplo no influye: el vocabulario llega a 193 n-gramas con palabras 1, 527 con palabras 1–2 y 1.874 con caracteres 3–5. Hay que revisarlo con el catálogo real, sobre todo con caracteres. |
+| `max_features` | 50000 | Tamaño máximo del vocabulario. Con los datos de ejemplo no influía: el vocabulario llegaba a 193 n-gramas con palabras 1, 527 con palabras 1–2 y 1.874 con caracteres 3–5. Con el catálogo real, palabras 1–2 llega a unos 92.000, y el tope de 20.000 dejaba afuera frases que identifican una canción (sección 7.2). |
 | `min_df` | 1 | Frecuencia mínima. Basta un fragmento, porque una frase puede salir una sola vez en una canción y ser justo la que la identifica. |
 | `max_df` | 0,5 | Frecuencia máxima. Quita lo que está en más de la mitad de los fragmentos. Con lematización, «la», «los» y «las» se vuelven «el», y esa es la única palabra que quita en los datos de ejemplo. |
 | `sublinear_tf` | `true` | Usa 1 + log(tf): repetir una palabra 5 veces no vale 5 veces más. |
@@ -152,7 +152,8 @@ Validación cruzada de 5 particiones sobre entrenamiento, con lematización y so
 | Caracteres 3–5 | 65,4 % | 64,5 % | 59,7 % | 53,0 % |
 
 Con `alpha` grande el acierto baja en todas las variantes. El mejor es 0,01, el más chico de la
-grilla, así que con el catálogo real conviene probar también valores menores.
+grilla, así que con el catálogo real conviene probar también valores menores. Eso se hizo: la
+grilla ahora baja hasta 0,0001 y con 500 canciones gana 0,001 (sección 7.2).
 
 Con esa combinación, en prueba: **top-1 69,2 %, top-5 80,8 %, artista 73,1 %**.
 
@@ -173,7 +174,7 @@ pasadas con distinta semilla.
   no separa bien las variantes.
 - **Búsqueda literal:** con texto limpio gana por un fragmento, lo que no permite concluir nada.
   Con errores se invierte. Era la hipótesis pendiente en `docs/informe_backend1.md` (sección 6.4),
-  y hay que confirmarla con el catálogo real.
+  y el catálogo real la confirma (sección 4.4).
 
 ---
 
@@ -181,75 +182,82 @@ pasadas con distinta semilla.
 
 Código: `notebooks/02_errores.ipynb`, `src/models/errores.py`. Pruebas: `tests/test_errores.py`.
 
-El notebook entrena el modelo que eligen los experimentos, y usa el catálogo real por sí solo en
-cuanto exista `data/processed/fragmentos.csv`.
+El notebook entrena el modelo que eligen los experimentos y usa el catálogo real si existe
+`data/processed/fragmentos.csv`. Con datos reales no muestra versos, solo títulos y conteos,
+porque las letras no se suben a Git. Esta sección ya está medida con el catálogo de 500
+canciones: 2.536 fragmentos de prueba que el modelo no vio.
 
 ### 4.1 Dónde falla
 
-El modelo final falla en **8 de los 26** fragmentos de prueba:
-
-- Todos los errores caen en 5 de las 10 canciones.
-- En 4 de los 8, la canción correcta sí está entre las 5 candidatas.
-- Con menos palabras acierta menos: 50,0 % con 3 palabras contra 69,2 % con 6.
+- **Modelo final:** Naive Bayes con α = 0,001, stem, solo muletillas y palabras 1–2. Acierta
+  51,7 % en top-1 y falla en 1.226 de los 2.536 fragmentos.
+- **Las 5 candidatas ayudan poco:** solo en 215 de los errores (18 %) la canción correcta está
+  entre ellas.
+- **Los errores están repartidos:** 435 de las 500 canciones tienen al menos uno, y la mitad de
+  los errores cae en 110 canciones. Las que nunca acierta son sobre todo canciones largas, como las
+  sesiones de Bizarrap.
+- **Con menos palabras acierta menos:** 32,3 % con 3 palabras contra 42,9 % con 6.
 
 ### 4.2 Por qué falla
 
-Se comparó lo que vio el modelo (el texto después del NLP) con el fragmento más parecido de cada
-canción.
+Causas en 300 errores al azar (un error puede tener varias):
 
-| Fragmento | Eligió | Qué pasó |
-|---|---|---|
-| contando las olas que no van | Bailando Contigo | «olas» no aparece en entrenamiento; gana por «van» y «las» |
-| olas que no van a volver | Bailando Contigo | «olas» tampoco; gana por «van» |
-| la escondí debajo de mi cama | Calle de Arena | «debajo» y «cama» son desconocidas; «escondí» y «se esconde» dan la misma raíz |
-| y un plato de pescado para | Ventanas Abiertas | «plato» y «pescado» son desconocidas; el stem convierte «para» en «par», como en «de par en par» |
-| me espera con la mesa servida | Río Abajo | Casi un empate: 0,72 con su canción y 0,74 con «en la orilla me esperan con» |
-| lleva tu nombre pintado en el | Domingo Gris (mismo artista) | Parecido 0,00 con los fragmentos de su canción |
-| la abro despacio y vuelve la | Corazón de Tren | «abro» y «despacio» son desconocidas; casi un empate: 0,35 contra 0,38 |
-| pero hoy me quedo pensando en | Luna Tardía | «pensando» es desconocida; quedan palabras comunes como «hoy» |
+| Causa | Errores |
+|---|---|
+| Se parece más a un fragmento de la elegida que a cualquiera de la suya | 86,7 % |
+| Tiene palabras fuera del vocabulario | 35,0 % |
+| La elegida es del mismo artista | 13,7 % |
+| No comparte nada con su canción | 3,3 % |
+| La elegida es otra versión (remix, en vivo) | 0,7 % |
 
-Las causas, de mayor a menor peso:
+1. **El verso casi no se parece al resto de su canción.** Es la causa principal. En los 10
+   ejemplos del notebook, el parecido con su canción va de 0,04 a 0,18. Al armar los fragmentos
+   se quitan los repetidos: cada estribillo cae una sola vez, en entrenamiento o en prueba, y lo que
+   se prueba son sobre todo versos que el modelo no vio de ninguna forma.
+2. **Las palabras desconocidas pesan menos que con las canciones inventadas:** allí las tenían
+   los 8 errores; con el catálogo real, el 35 %.
+3. **Los remixes casi no pesan**, porque el armado del catálogo ya los descarta (sección 7.1).
 
-1. **Las palabras que identifican la canción no están en entrenamiento.** Los 8 errores tienen
-   palabras fuera del vocabulario. Con más fragmentos por canción debería bajar; hay que comprobarlo.
-2. **Sin esas palabras deciden las comunes**, como «van» o «las».
-3. **Hay frases que dos canciones casi comparten.**
-4. **El stem a veces junta palabras distintas**, como «para» y «par».
+### 4.3 El aviso de confianza baja
 
-### 4.3 El aviso de confianza baja no funciona
+La aplicación avisa «No la reconozco con seguridad». Con versos que el modelo no vio:
 
-La aplicación avisa «No la reconozco con seguridad» si la probabilidad queda por debajo de 30 %
-(`umbral_confianza_baja`). En esta prueba, ningún error da el aviso:
+| Señal | Promedio en aciertos | Promedio en errores | Errores con aviso | Aciertos con aviso |
+|---|---|---|---|---|
+| Probabilidad con KNN | 1,00 | 1,00 | 0 % | 0 % |
+| Probabilidad con Naive Bayes, aviso bajo 30 % | 0,91 | 0,33 | 58 % | 4 % |
+| Parecido con el catálogo, aviso bajo 0,4 | 0,64 | 0,29 | 88 % | 16 % |
 
-| Señal | En aciertos | En errores | Errores con aviso |
-|---|---|---|---|
-| Probabilidad con KNN k = 1 | 100 % | 100 % | 0 de 8 |
-| Probabilidad con Naive Bayes | 98 % | 83 % | 0 de 12 |
-| Parecido con el catálogo (KNN), promedio | 0,71 | 0,51 | 7 de 8 si se avisa por debajo de 0,6, a costa de 3 de los 18 aciertos |
+Con las canciones inventadas, la probabilidad no avisaba en ningún error. Con el catálogo real,
+Naive Bayes ya avisa en más de la mitad, y el parecido separa todavía mejor. La API usa el modelo
+que aprendió toda la letra y combina las dos señales (sección 7.3).
 
 ### 4.4 Con los errores del usuario
 
-| Prueba | KNN, palabras 1 | KNN, caracteres 3–5 | Naive Bayes, palabras 1 | Naive Bayes, caracteres 3–5 |
-|---|---|---|---|---|
-| Sin errores | 69,2 % | 69,2 % | 69,2 % | 53,8 % |
-| Palabras de menos | 67,7 % | 64,6 % | 64,6 % | 55,2 % |
-| Sin tildes | 69,2 % | 69,2 % | 65,4 % | 50,0 % |
-| Letras cambiadas | 64,8 % | 68,1 % | 58,7 % | 52,3 % |
-| Todos a la vez | 63,1 % | 62,9 % | 51,7 % | 50,6 % |
+| Prueba | Top-1 | Top-5 |
+|---|---|---|
+| Sin errores | 51,7 % | 60,1 % |
+| Palabras de menos | 48,8 % | 57,5 % |
+| Sin tildes | 51,1 % | 59,7 % |
+| Letras cambiadas | 49,0 % | 58,3 % |
+| Todos a la vez | 44,7 % | 54,4 % |
 
-- **Lo que más pesa en el modelo final son las letras cambiadas.**
-- **Los caracteres toleran mejor las letras cambiadas**, pero no siempre ganan: con todo junto
-  empatan en KNN. En Naive Bayes pierden mucho menos, pero parten más abajo.
-- **Las tildes importan según la reducción.** Con stem no cambian el acierto del modelo final. Con
-  lema, Naive Bayes baja, porque spaCy las necesita: «está» da «estar», pero «esta» da «este».
+- **TF-IDF aguanta mejor los errores que la búsqueda literal.** Con todos los errores a la vez,
+  la búsqueda literal baja de 40,6 % a 30,6 %, y la ventaja del modelo crece de 11 a 14 puntos. Se
+  confirma la hipótesis de `docs/informe_backend1.md` (sección 6.4).
+- **Sin tildes casi no cambia**, porque el stem las quita igual.
+- **Los n-gramas de caracteres no ganan con el catálogo real.** Con letras cambiadas, Naive Bayes
+  logra 44,7 % con caracteres contra 49,0 % con palabras 1–2, y KNN 42,9 % contra 46,1 %. Con las
+  canciones inventadas parecía lo contrario.
 
 ### 4.5 Qué conviene hacer
 
-1. Volver a ejecutar el notebook con el catálogo real y reescribir sus conclusiones.
-2. Basar `confianza_baja` en el parecido, no en la probabilidad (`backend/app/prediccion.py`), y
-   ajustar el corte con datos reales. Si queda KNN con k = 1, hoy ese aviso no funciona.
-3. Mirar también `prueba_con_errores` al elegir el modelo: los experimentos eligen solo con texto limpio.
-4. Mantener las 5 candidatas y pedir fragmentos largos, como ya hace la pantalla de resultado.
+1. **Pedir el estribillo o dos líneas.** Con versos ya aprendidos, el modelo final acierta entre
+   95 % y 97 % con una sola línea (sección 7.2).
+2. **Mantener el aviso combinado** y volver a ajustar el corte si cambia el catálogo.
+3. **Mirar también `prueba_con_errores` al elegir el modelo:** los experimentos eligen solo con
+   texto limpio.
+4. **Mantener las 5 candidatas y pedir fragmentos largos**, como ya hace la pantalla de resultado.
 
 ---
 
@@ -264,6 +272,7 @@ Código: `frontend/`. React 19, React Router 7 y Vite 8, con versiones fijas en 
 | `components/EraEsta.jsx` | Responder si era la canción, con sesión |
 | `components/UltimasBusquedas.jsx` | Las 3 búsquedas más recientes del usuario |
 | `pages/Archivo.jsx` | Subir un .csv o .txt, ver los resultados y descargarlos en CSV |
+| `components/Catalogo.jsx` | En Métricas, las 500 canciones del catálogo con un buscador que no distingue tildes ni mayúsculas, acepta varias palabras en cualquier orden y ordena por canción o por artista |
 | `App.jsx`, `api/cliente.js`, `sesion/`, `tema/` | Rutas, cliente de la API, sesión y tema claro y oscuro |
 
 La base de React le tocaba a Frontend 2, pero hacía falta para empezar.
@@ -308,14 +317,112 @@ python -m pytest -q
 |---|---|
 | `test_vectorizador.py` | Parámetros de `params.yaml`, n-gramas de palabras y caracteres, `max_features`, `max_df`, reentrenar con otros n-gramas |
 | `test_ruido.py` | Cada error, mínimo de palabras, «ñ», mayúsculas, misma salida con la misma semilla |
-| `test_nb.py` | Pasos del pipeline, suavizado, efecto de `alpha`, grilla, serialización, Naive Bayes dentro de `Predictor` |
+| `test_nb.py` | Pasos del pipeline, suavizado, efecto de `alpha`, grilla, serialización, Naive Bayes dentro de `Predictor`, aviso por parecido |
 | `test_errores.py` | Tablas de errores, candidatas iguales a las de la aplicación, explicación de cada error |
+| `test_datos.py` (las pruebas de la sección 7) | Lista de la demostración y LRCLIB, descarga por partes del espejo con reintentos y sin archivos a medias, tildes de los artistas, remixes y versiones |
+
+Ninguna prueba descarga nada: todas usan datos inventados.
 
 ---
 
-## 7. Uso de asistentes de IA
+## 7. Catálogo real de 500 canciones
+
+Rama `frontend1-daniel-canciones-demo`, pull request #18.
+
+### 7.1 De dónde salen las canciones
+
+| Origen | Canciones | Cómo |
+|---|---|---|
+| `canciones_demo` en `params.yaml` | 315 | Las 20 de la demostración y 295 éxitos de baladas, rock, salsa, cumbia, regional y urbano. En el repositorio solo hay título y artista; la letra se baja de LRCLIB a `data/raw/`, que no se sube a Git. |
+| Espejo de Genius en HuggingFace | 185 | Las más vistas entre 271.271 canciones en español. |
+
+El catálogo queda con 12.669 fragmentos: 10.133 para entrenar y 2.536 para probar.
+
+| Decisión | Justificación |
+|---|---|
+| Una lista además del ranking de vistas | El ranking de Genius casi no tiene clásicos: «La Incondicional» tiene 34.000 vistas y el corte de las 500 más vistas queda cerca de 180.000. |
+| Leer los parquet del espejo por partes, con `pyarrow` | `/rows` respondía 429 y 503 durante horas. Los archivos sí se descargan, pero pesan 9 GB: primero se leen las columnas cortas de los 32 y después solo las letras elegidas. |
+| Fuera los remixes y versiones que repiten más del 20 % de los versos de una canción ya elegida | Dos clases con la misma letra no se pueden separar. Entre las 1000 más vistas salen 45 de 962, y las que repiten entre 20 % y 60 % eran todas remixes o versiones. |
+| Recuperar las tildes de los artistas | El espejo borró las letras especiales: ROSALÍA quedaba «ROSALA». Siguen bien en `features` y en marcas como «[Coro: ROSALÍA]»; se corrigieron 124 de 1000. |
+| Al menos 6 fragmentos por canción de la lista | Así la validación cruzada mantiene 5 particiones. Por eso quedaron fuera «Llorando Se Fue» y «Eres Mentirosa». |
+
+### 7.2 Ajuste del modelo
+
+Con 500 canciones, la configuración anterior empeoraba la demostración. Primera versión del
+catálogo: las 20 de la demostración y las 480 más vistas. Palabras 1–2 con lematización:
+
+| Configuración | Versos no vistos, top-1 | Una línea ya aprendida (las 20) | Media línea (las 20) |
+|---|---|---|---|
+| Naive Bayes, α = 0,1, 20.000 n-gramas (la anterior) | 32,9 % | 53,9 % | 31,7 % |
+| Naive Bayes, α = 0,01, 20.000 n-gramas | 41,9 % | 87,2 % | 60,2 % |
+| Naive Bayes, α = 0,001, 20.000 n-gramas | 41,8 % | 94,0 % | 71,7 % |
+| Naive Bayes, α = 0,001, 50.000 n-gramas | 42,5 % | 96,6 % | 75,7 % |
+| KNN, k = 1, sin tope | 40,1 % | 96,6 % | 82,2 % |
+
+- **Por qué un `alpha` tan chico:** con TF-IDF cada fragmento es un vector de largo 1, así que
+  suma poco. Con 500 canciones, un `alpha` de 0,1 tapa lo aprendido.
+- **Por qué 50.000 y no sin tope:** Naive Bayes guarda una tabla de canciones por n-gramas. Con
+  50.000 el modelo pesa 388 MB; sin tope pesaría casi el doble.
+
+Los experimentos completos eligieron Naive Bayes con stem, muletillas, palabras 1–2 y α = 0,001
+(validación cruzada: 48,9 %). Tardan 2 minutos.
+
+Prueba con los 2.536 fragmentos reservados:
+
+| Método | Top-1 | Top-5 | Artista |
+|---|---|---|---|
+| Modelo | 51,7 % | 60,1 % | 53,9 % |
+| Modelo, con errores simulados | 44,8 % | 54,5 % | 46,3 % |
+| Búsqueda literal | 40,6 % | 49,7 % | 41,9 % |
+| Siempre la misma canción | 1,1 % | 4,5 % | 3,0 % |
+
+Estas cifras se mueven cerca de 2 puntos según cómo se reparten los fragmentos: al cambiar una
+sola canción del catálogo, el top-1 pasó de 53,3 % a 51,7 %. Con las canciones inventadas el
+modelo acertaba 69 %, pero eran solo 10 y muy distintas entre sí.
+
+El modelo que usa la aplicación aprende toda la letra después de medir. Con versos que ya
+aprendió:
+
+| Cómo se busca | Las 20 de la demostración | Las otras 480 |
+|---|---|---|
+| Fragmento entero | 100 % | 99 % |
+| Una línea | 97 % | 95–96 % |
+| Media línea | 83 % | 81–82 % |
+| Con errores simulados | 98 % | 95–96 % |
+
+Esto mide qué tan lista está la demostración, no cuánto generaliza el modelo. Por la API, con un
+fragmento de cada canción, acertó 494 de 500, en unos 114 ms por pedido.
+
+### 7.3 Aviso de confianza baja
+
+Con α = 0,001, Naive Bayes casi siempre queda muy seguro: «el perro come croquetas en la cocina»
+salía con 95 % y sin aviso. Ahora el aviso también salta si el coseno con el fragmento más
+parecido del catálogo queda bajo `api.umbral_parecido` (0,4). Con el modelo final:
+
+| Texto | Con aviso |
+|---|---|
+| 4 frases inventadas | 4 |
+| Un fragmento de 300 canciones que no están en el catálogo | 244 (81 %) |
+| Una línea de 1000 fragmentos del catálogo | 28; de esos, 3 eran aciertos |
+
+Con 0,35 se escapaban 2 de las frases inventadas.
+
+### 7.4 Limitaciones
+
+- **Micrófono:** no se probó con estas canciones.
+- **Clonar desde cero tarda:** la primera descarga lleva más de una hora, porque LRCLIB limita
+  los pedidos y HuggingFace suma unos 20 minutos. Para la presentación conviene copiar `data/` y
+  `models/`.
+- **Datos curiosos:** varias canciones de Genius solo están como remix, por ejemplo «Te Boté
+  Remix», y entró una batalla de rap.
+- **Probabilidad poco informativa:** casi siempre es alta; por eso el aviso mira el parecido.
+
+---
+
+## 8. Uso de asistentes de IA
 
 Se usó Claude (Anthropic), con Claude Code, para proponer y escribir código, pruebas, el notebook y
 este informe, y para ejecutar las comprobaciones. Los commits de los pull requests #7 y #9 llevan
-la línea `Co-Authored-By: Claude`. Los de #11 (este informe) y #14 (correcciones) se hicieron con la
-misma ayuda, aunque no lleven esa línea.
+la línea `Co-Authored-By: Claude`. Los de #11 (este informe), #14 (correcciones) y #18 (catálogo de
+500 canciones) se hicieron con la misma ayuda, aunque no lleven esa línea. Las letras no se
+escribieron con IA: se descargaron de LRCLIB y del espejo de Genius.

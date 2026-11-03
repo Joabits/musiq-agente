@@ -5,6 +5,7 @@ import json
 
 import pandas as pd
 import pytest
+from sklearn.base import clone
 
 from backend.app.prediccion import Predictor
 from src import pipeline
@@ -47,6 +48,17 @@ def test_modo_completo_compara_las_variantes(params):
     assert metricas["modo"] == "completo"
     assert len(metricas["variantes"]) == 24
     assert metricas["modelo"] == metricas["variantes"][0]["modelo"]
+
+
+def test_mide_con_lo_reservado_pero_el_modelo_final_aprende_toda_la_letra(params):
+    datos, _ = pipeline.cargar_datos(params)
+    artefacto, metricas = pipeline.entrenar(rapido=True, params=params)
+
+    assert metricas["fragmentos"]["test"] == (datos["particion"] == "test").sum()
+    assert len(artefacto["fragmentos"]) == len(datos)
+    assert artefacto["vectores"].shape[0] == len(datos)
+    reservados = datos[datos["particion"] == "test"]
+    assert set(reservados["fragmento"]) <= set(artefacto["fragmentos"])
 
 
 def test_main_rapido_guarda_un_modelo_que_carga_la_api(monkeypatch, tmp_path, params):
@@ -118,12 +130,21 @@ def _knn_k1(params):
     return p
 
 
+def _solo_con_el_80(artefacto, datos):
+    """El modelo con el que se miden las métricas: el final aprende también lo reservado."""
+    train = datos[datos["particion"] == "train"]
+    x, y = train["fragmento"].tolist(), train["etiqueta"].tolist()
+    modelo = clone(artefacto["pipeline"]).fit(x, y)
+    return pipeline.empaquetar(modelo, artefacto["nombre"], x, y, artefacto["catalogo"])
+
+
 def test_top5_ordena_los_empates_como_la_api(params):
     artefacto, metricas = pipeline.entrenar(rapido=True, params=_knn_k1(params))
     datos, _ = pipeline.cargar_datos(params)
     prueba = datos[datos["particion"] == "test"]
-    modelo, catalogo = artefacto["pipeline"], artefacto["catalogo"]
-    con_desempate = pipeline.evaluar(modelo, prueba, catalogo, artefacto)
+    medido = _solo_con_el_80(artefacto, datos)
+    modelo, catalogo = medido["pipeline"], medido["catalogo"]
+    con_desempate = pipeline.evaluar(modelo, prueba, catalogo, medido)
     assert metricas["prueba_limpia"] == con_desempate
     # Sin desempate, las canciones con 0 % no cuentan: el top-5 de KNN k=1 es su top-1.
     sin_desempate = pipeline.evaluar(modelo, prueba, catalogo)
@@ -147,9 +168,10 @@ def test_prueba_con_errores_desempata_igual_que_la_limpia(params):
     datos, _ = pipeline.cargar_datos(params)
     prueba = datos[datos["particion"] == "test"]
     con_errores = prueba.assign(fragmento=con_ruido(prueba["fragmento"].tolist(), params))
-    modelo, catalogo = artefacto["pipeline"], artefacto["catalogo"]
+    medido = _solo_con_el_80(artefacto, datos)
+    modelo, catalogo = medido["pipeline"], medido["catalogo"]
     assert metricas["prueba_con_errores"] == pipeline.evaluar(
-        modelo, con_errores, catalogo, artefacto
+        modelo, con_errores, catalogo, medido
     )
     # Con KNN k=1, sin el desempate el top-5 se reduce al top-1.
     assert metricas["prueba_con_errores"]["top5"] >= pipeline.evaluar(

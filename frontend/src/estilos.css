@@ -1199,14 +1199,45 @@ a:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.campo-busqueda-chico {
-  max-width: 20rem;
-}
-
 .grilla-catalogo {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 0.75rem;
+}
+
+/* Catálogo completo con su buscador (Frontend 1): las 500 caben en un recuadro con scroll. */
+.buscador-catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.campo-con-icono {
+  position: relative;
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+}
+
+.campo-con-icono svg {
+  position: absolute;
+  left: 0.9375rem;
+  color: var(--placeholder);
+  pointer-events: none;
+}
+
+.campo-con-icono .campo {
+  padding-left: 2.75rem;
+}
+
+.lista-catalogo {
+  max-height: min(36rem, 70vh);
+  margin: 0;
+  padding: 0 0.25rem 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
 }
 
 .item-catalogo {

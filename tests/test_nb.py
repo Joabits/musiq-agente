@@ -115,6 +115,24 @@ def test_predictor_funciona_con_naive_bayes_y_da_la_frase(datos):
     assert len(resultado["candidatas"]) == 5
 
 
+def test_avisa_si_ningun_fragmento_se_parece_aunque_la_probabilidad_sea_alta(datos):
+    fragmentos, etiquetas = datos
+    catalogo = {
+        e: dict(zip(("titulo", "artista"), separar_etiqueta(e), strict=True))
+        for e in set(etiquetas)
+    }
+    pipeline = crear_nb(alpha=0.1).fit(fragmentos, etiquetas)
+    artefacto = empaquetar(pipeline, "naive_bayes", fragmentos, etiquetas, catalogo)
+    solo_una_palabra = "las luces del camino de otra historia"
+
+    sin_mirar_el_parecido = Predictor(artefacto, 0.0)
+    assert sin_mirar_el_parecido.predecir(solo_una_palabra)["confianza_baja"] is False
+
+    predictor = Predictor(artefacto, 0.0, umbral_parecido=0.9)
+    assert predictor.predecir(solo_una_palabra)["confianza_baja"] is True
+    assert predictor.predecir("Las luces del puerto me hablan")["confianza_baja"] is False
+
+
 def test_main_ajusta_y_mide_en_prueba(capsys):
     resultado = main()
     assert resultado["origen"] in ("ejemplo", "reales")
