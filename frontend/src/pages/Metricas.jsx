@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { verCatalogo, verMetricas } from '../api/cliente.js'
 import { anchoDeBarra, porcentaje } from '../busqueda.js'
+import Catalogo from '../components/Catalogo.jsx'
 
 const NOMBRE_MODELO = {
   knn: 'KNN (distancia coseno)',
@@ -42,7 +43,6 @@ function BloqueMetricas({ titulo, descripcion, metricas }) {
 export default function Metricas() {
   const [metricas, setMetricas] = useState(null)
   const [catalogo, setCatalogo] = useState(null)
-  const [busquedaCatalogo, setBusquedaCatalogo] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
@@ -95,13 +95,6 @@ export default function Metricas() {
   const usuarios = metricas.usuarios_reales
   const lineasBase = metricas.lineas_base ?? {}
   const variantes = metricas.variantes ?? []
-  const filtroCat = busquedaCatalogo.trim().toLowerCase()
-  const cancionesFiltradas = (catalogo?.canciones ?? []).filter(
-    (c) =>
-      !filtroCat ||
-      c.titulo.toLowerCase().includes(filtroCat) ||
-      c.artista.toLowerCase().includes(filtroCat),
-  )
 
   return (
     <div className="pila-grande">
@@ -120,7 +113,7 @@ export default function Metricas() {
             {NOMBRE_MODELO[metricas.modelo] ?? metricas.modelo}
           </span>
           <span className="pill pill-neutra">
-            Datos: {metricas.datos === 'reales' ? 'catálogo real (Genius)' : 'ejemplo provisional'}
+            Datos: {metricas.datos === 'reales' ? 'catálogo real' : 'ejemplo provisional'}
           </span>
           <span className="pill pill-neutra">Modo: {metricas.modo}</span>
         </div>
@@ -312,35 +305,7 @@ export default function Metricas() {
         </section>
       )}
 
-      {catalogo && (
-        <section className="tarjeta pila" aria-labelledby="explorar-catalogo">
-          <div className="hilera-separada">
-            <h2 id="explorar-catalogo" className="subtitulo">
-              Catálogo reconocido ({catalogo.total} canciones)
-            </h2>
-            <input
-              type="search"
-              className="campo campo-input campo-busqueda-chico"
-              placeholder="Filtrar por canción o artista…"
-              value={busquedaCatalogo}
-              onChange={(e) => setBusquedaCatalogo(e.target.value)}
-            />
-          </div>
-          <div className="grilla-catalogo">
-            {cancionesFiltradas.slice(0, 24).map((c) => (
-              <div key={`${c.titulo}-${c.artista}`} className="item-catalogo">
-                <b>{c.titulo}</b>
-                <span className="suave">{c.artista}</span>
-              </div>
-            ))}
-          </div>
-          {cancionesFiltradas.length > 24 && (
-            <span className="nota">
-              Mostrando 24 de {cancionesFiltradas.length} canciones que coinciden.
-            </span>
-          )}
-        </section>
-      )}
+      {catalogo && <Catalogo canciones={catalogo.canciones} />}
     </div>
   )
 }

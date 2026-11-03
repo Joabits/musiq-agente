@@ -102,8 +102,8 @@ Sin modelo cargado, `modelo` y `entrenado_en` son `null` y `canciones` es 0.
   coseno). Nunca se devuelve la letra completa. Es `null` si el texto no comparte ninguna
   palabra con esa canción.
 - `confianza_baja`: `true` si `probabilidad` está por debajo de
-  `api.umbral_confianza_baja` (`params.yaml`). La interfaz muestra «no la reconozco» y
-  las candidatas.
+  `api.umbral_confianza_baja` o si ningún fragmento del catálogo se parece al texto más que
+  `api.umbral_parecido` (`params.yaml`). La interfaz muestra «no la reconozco» y las candidatas.
 - `pasos`: el preprocesamiento paso a paso, para la vista Analizar.
 - `busqueda_id`: el id con que se guardó la búsqueda, para responder «¿Era esta?». Es
   `null` si la base de datos no está disponible: la canción se devuelve igual.

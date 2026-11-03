@@ -11,7 +11,7 @@ stemming o lematización, n-gramas y TF-IDF) y lo clasifica un modelo KNN o Naiv
 ## Arquitectura
 
 ```
-Entrenamiento:  dataset de Kaggle → python -m src.pipeline → models/model.joblib
+Entrenamiento:  dataset de Genius y LRCLIB → python -m src.pipeline → models/model.joblib
 Uso:            navegador → frontend (React + Vite) → API (FastAPI) → model.joblib
                                                                └→ PostgreSQL (historial)
 ```
@@ -87,15 +87,36 @@ pytest
 
 ## Descargar datos y armar el catálogo
 
-Con tu archivo `~/.kaggle/kaggle.json` (o `kaggle.json` en la raíz del proyecto, sin subirlo a Git):
+`python -m src.pipeline` lo hace solo si falta `data/processed/fragmentos.csv`. Para hacerlo
+por separado, o para rehacer el catálogo si ya existe:
 
 ```bash
 python -m src.data.fragmentos
 ```
 
-Descarga el dataset de Genius desde Kaggle en `data/raw/song_lyrics.csv`, filtra las
-canciones en español, limpia las marcas de Genius y escribe el catálogo de 500 canciones
-con sus fragmentos de 2 líneas y división 80 / 20 en `data/processed/fragmentos.csv`.
+Necesita internet y hace esto:
+
+1. Baja de [LRCLIB](https://lrclib.net) la letra de las canciones de `canciones_demo` en
+   `params.yaml` a `data/raw/canciones_demo.csv`. Son unas 300: LRCLIB limita los pedidos
+   seguidos, así que la primera vez puede tardar cerca de una hora. Para sumar una canción al
+   catálogo, agrega su título y artista a esa lista.
+2. Baja el dataset de Genius a `data/raw/song_lyrics.csv`: completo desde Kaggle si tienes
+   `~/.kaggle/kaggle.json` (o `kaggle.json` en la raíz del proyecto, sin subirlo a Git) y, si
+   no, las 1000 canciones en español más vistas del espejo público en HuggingFace. Ese espejo
+   pesa 9 GB, pero solo se baja lo necesario: revisa sus 32 archivos y luego pide esas letras.
+   Tarda unos 20 minutos.
+3. Filtra las canciones en español, limpia las marcas de Genius y escribe el catálogo de 500
+   canciones (`datos.catalogo`): primero las de `canciones_demo` y después las más vistas, sin
+   remixes ni versiones que repitan más de una quinta parte de los versos de otra. Con ellas
+   escribe sus fragmentos de 2 líneas y la división 80 / 20 en `data/processed/fragmentos.csv`.
+
+Si LRCLIB no responde, avisa qué canciones faltaron y sigue sin ellas: al volver a correrlo solo
+pide esas, porque las letras ya descargadas no se vuelven a pedir. Si HuggingFace no responde,
+el comando falla con un mensaje y `python -m src.data.fragmentos --solo-demo` arma el catálogo
+únicamente con las canciones de `canciones_demo`.
+
+Las letras y el modelo no se suben a Git. Para no depender de internet el día de una
+demostración, guarda una copia de `data/` y `models/` y pégala en el clon antes de empezar.
 
 ## Notebooks
 
@@ -118,9 +139,12 @@ Desde la raíz del repositorio, con el entorno activado:
 ```bash
 cp .env.example .env              # la primera vez: completa POSTGRES_PASSWORD y JWT_SECRET
 docker compose up -d              # PostgreSQL, para las cuentas y el historial
-python -m src.pipeline --rapido   # entrena en segundos; sin --rapido corre los experimentos
+python -m src.pipeline --rapido   # sin --rapido corre los experimentos; la primera vez descarga los datos
 uvicorn backend.app.main:app --reload
 ```
+
+Para probar sin internet, `python -m src.pipeline --rapido --sin-descargar` entrena en segundos
+con canciones inventadas.
 
 Si el puerto 5433 está ocupado en tu PC, cambia `POSTGRES_PORT` en `.env`.
 
@@ -173,9 +197,9 @@ git config --global user.email "tu-correo-de-github@ejemplo.com"
 
 Las letras vienen del dataset público
 [Genius Song Lyrics with Language Information](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information)
-y tienen derechos de autor. Por eso el repositorio es privado, los datos crudos no se
-suben a Git (se descargan con un script), la aplicación nunca muestra la letra completa
-y el uso es solo académico.
+y, las de la demostración, de [LRCLIB](https://lrclib.net). Tienen derechos de autor. Por eso
+el repositorio es privado, los datos crudos no se suben a Git (se descargan con un script), la
+aplicación nunca muestra la letra completa y el uso es solo académico.
 
 ## Equipo
 
