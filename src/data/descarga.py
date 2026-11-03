@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import shutil
+import time
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -51,6 +52,8 @@ _OFFSETS_ESPANOL_HF = [
     )
     for paso in range(28)
 ]
+
+REINTENTOS_HF = 4
 
 log = logging.getLogger(__name__)
 
@@ -92,13 +95,16 @@ def _descargar_desde_espejo_hf(destino: Path, min_canciones_es: int = 850) -> Pa
         "language",
     ]
 
-    def _pedir_pagina(offset: int) -> list[dict]:
+    def _pedir_pagina(offset: int) -> list[dict] | None:
+        """Las filas en español de la página, o None si no se pudo descargar."""
         url = (
             "https://datasets-server.huggingface.co/rows"
             f"?dataset={DATASET_HF_MIRROR}&config=default&split=train"
             f"&offset={offset}&length=100"
         )
-        for _ in range(2):
+        for intento in range(REINTENTOS_HF):
+            if intento:
+                time.sleep(2**intento)  # HuggingFace limita las descargas (HTTP 429)
             try:
                 with urllib.request.urlopen(url, timeout=20) as resp:
                     payload = json.loads(resp.read())
@@ -110,24 +116,36 @@ def _descargar_desde_espejo_hf(destino: Path, min_canciones_es: int = 850) -> Pa
                 return filas
             except Exception:
                 continue
-        return []
+        return None
 
     log.info(
         "Descargando canciones en español del dataset de Genius (%s)...",
         DATASET_HF_MIRROR,
     )
     recolectadas: list[dict] = []
+    fallidas = 0
     lote = 24
     for inicio in range(0, len(_OFFSETS_ESPANOL_HF), lote):
         bloque = _OFFSETS_ESPANOL_HF[inicio : inicio + lote]
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for resultado in pool.map(_pedir_pagina, bloque):
+            resultados = list(pool.map(_pedir_pagina, bloque))
+        for resultado in resultados:
+            if resultado is None:
+                fallidas += 1
+            else:
                 recolectadas.extend(resultado)
-        if len(recolectadas) >= min_canciones_es:
+        # Un bloque entero sin respuesta: seguir pidiendo solo alarga la espera.
+        if len(recolectadas) >= min_canciones_es or all(r is None for r in resultados):
             break
 
-    if not recolectadas:
-        raise RuntimeError("No se pudieron descargar canciones desde el espejo de Genius.")
+    # Sin guardar nada: un archivo a medias se reutilizaría en las próximas ejecuciones.
+    if len(recolectadas) < min_canciones_es:
+        raise RuntimeError(
+            f"El espejo de Genius entregó {len(recolectadas)} de {min_canciones_es} canciones "
+            f"({fallidas} páginas fallaron; HuggingFace puede estar limitando las descargas). "
+            "Espera unos minutos y reintenta, usa kaggle.json o copia fragmentos.csv y "
+            "catalogo.csv en data/processed/."
+        )
 
     destino.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(recolectadas, columns=columnas).to_csv(destino, index=False, encoding="utf-8")

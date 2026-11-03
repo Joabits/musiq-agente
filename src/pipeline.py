@@ -172,9 +172,19 @@ def main(argumentos: list[str] | None = None) -> None:
         try:
             preparar_datos([])
         except Exception as exc:
-            log.warning("No se pudo preparar %s (%s); se usará el respaldo.", ruta_datos, exc)
+            # Sin esto se entrenaría con las canciones de ejemplo y parecería que salió bien.
+            raise SystemExit(
+                f"No se pudo preparar {ruta_datos}: {exc}\n"
+                "Para entrenar con las canciones de ejemplo usa --sin-descargar."
+            ) from exc
 
     artefacto, metricas = entrenar(rapido=args.rapido, params=params)
+    if metricas["datos"] == "reales" and metricas["canciones"] < params["datos"]["catalogo"]:
+        log.warning(
+            "El catálogo tiene %d canciones, no %d: la descarga pudo quedar incompleta. "
+            "Borra data/raw/song_lyrics.csv y data/processed/fragmentos.csv y vuelve a ejecutar.",
+            metricas["canciones"], params["datos"]["catalogo"],
+        )
     ruta_modelo = guardar(artefacto, Path(MODELO_PATH))
     ruta_metricas = Path(METRICAS_PATH)
     ruta_metricas.write_text(json.dumps(metricas, ensure_ascii=False, indent=2), encoding="utf-8")
