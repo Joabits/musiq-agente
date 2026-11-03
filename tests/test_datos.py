@@ -351,7 +351,9 @@ def test_lrclib_reintenta_cuando_el_servidor_falla(monkeypatch):
     assert len(intentos) == 3
 
 
-def _espejo_de_prueba(tmp_path, monkeypatch, falla_desde: int | None = None) -> list[int]:
+def _espejo_de_prueba(
+    tmp_path, monkeypatch, falla_desde: int | None = None, primero_falla: bool = False
+) -> list[int]:
     """Responde como HuggingFace con un parquet inventado y anota los bytes de cada pedido."""
     azar = random.Random(1)
 
@@ -380,7 +382,7 @@ def _espejo_de_prueba(tmp_path, monkeypatch, falla_desde: int | None = None) -> 
     ruta = tmp_path / "0.parquet"
     pq.write_table(pa.Table.from_pandas(tabla, preserve_index=False), ruta, row_group_size=2)
     contenido = ruta.read_bytes()
-    pedidos = []
+    pedidos, limitados = [], set()
 
     class Respuesta(io.BytesIO):
         headers = {"Content-Length": str(len(contenido))}
@@ -396,6 +398,9 @@ def _espejo_de_prueba(tmp_path, monkeypatch, falla_desde: int | None = None) -> 
             return Respuesta()
         if falla_desde is not None and len(pedidos) >= falla_desde:
             raise OSError("503")
+        if primero_falla and rango not in limitados:
+            limitados.add(rango)
+            raise OSError("HTTP Error 429: Too Many Requests")
         desde, hasta = map(int, rango.removeprefix("bytes=").split("-"))
         pedidos.append(hasta - desde + 1)
         return Respuesta(contenido[desde : hasta + 1])
@@ -446,6 +451,17 @@ def test_recupera_las_letras_que_el_espejo_quito_de_los_artistas():
     ]
 
 
+def test_el_espejo_reintenta_un_pedido_limitado(tmp_path, monkeypatch):
+    # Como HuggingFace cuando limita (429): cada pedido falla una vez y responde al reintentar.
+    _espejo_de_prueba(tmp_path, monkeypatch, primero_falla=True)
+    monkeypatch.setattr(descarga, "_ESPERAS_HF", (0, 0))
+    destino = tmp_path / "song_lyrics.csv"
+
+    descarga._descargar_desde_espejo_hf(destino, canciones=2)
+
+    assert list(pd.read_csv(destino)["title"]) == ["Muy Vista", "Segunda"]
+
+
 def test_el_espejo_falla_si_hf_no_responde(tmp_path, monkeypatch):
     def sin_respuesta(*_, **__):
         raise OSError("429")
@@ -472,4 +488,3 @@ def test_cargar_credenciales_lee_kaggle_json(tmp_path, monkeypatch):
     ruta = tmp_path / "kaggle.json"
     ruta.write_text('{"username": "julio", "key": "secreto123"}', encoding="utf-8")
     assert cargar_credenciales(ruta) == ("julio", "secreto123")
-
