@@ -1,10 +1,14 @@
 """Pruebas del armado de catálogo, extracción de fragmentos, división 80/20 y descarga."""
 
 import copy
+import io
+import json
 
 import pandas as pd
+import pytest
 
 from src.config import cargar_params
+from src.data import descarga
 from src.data.catalogo import resumen_del_catalogo
 from src.data.descarga import cargar_credenciales
 from src.data.fragmentos import (
@@ -135,3 +139,45 @@ def test_cargar_credenciales_lee_kaggle_json(tmp_path, monkeypatch):
     ruta.write_text('{"username": "julio", "key": "secreto123"}', encoding="utf-8")
     assert cargar_credenciales(ruta) == ("julio", "secreto123")
 
+
+
+def _espejo_falso(monkeypatch, responde):
+    """Reemplaza HuggingFace: `responde(url)` da las filas de la página o lanza un error."""
+
+    def urlopen(url, timeout=None):
+        filas = [{"row": {"language": "es", "lyrics": "letra"}} for _ in range(responde(url))]
+        return io.BytesIO(json.dumps({"rows": filas}).encode())
+
+    monkeypatch.setattr(descarga.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(descarga.time, "sleep", lambda _: None)
+
+
+def test_espejo_guarda_las_canciones_si_llega_al_minimo(monkeypatch, tmp_path):
+    _espejo_falso(monkeypatch, lambda _: 100)
+    destino = descarga._descargar_desde_espejo_hf(tmp_path / "crudo.csv", min_canciones_es=150)
+    assert len(pd.read_csv(destino)) >= 150
+
+
+def test_espejo_reintenta_una_pagina_limitada(monkeypatch, tmp_path):
+    intentos = []
+
+    def responde(url):
+        intentos.append(url)
+        if intentos.count(url) == 1:
+            raise OSError("HTTP 429")
+        return 100
+
+    _espejo_falso(monkeypatch, responde)
+    destino = descarga._descargar_desde_espejo_hf(tmp_path / "crudo.csv", min_canciones_es=150)
+    assert len(pd.read_csv(destino)) >= 150
+
+
+def test_espejo_limitado_falla_sin_dejar_un_archivo_a_medias(monkeypatch, tmp_path):
+    def responde(_):
+        raise OSError("HTTP 429")
+
+    _espejo_falso(monkeypatch, responde)
+    destino = tmp_path / "crudo.csv"
+    with pytest.raises(RuntimeError, match="entregó 0 de 150 canciones"):
+        descarga._descargar_desde_espejo_hf(destino, min_canciones_es=150)
+    assert not destino.exists()
