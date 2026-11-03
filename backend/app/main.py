@@ -38,7 +38,8 @@ def cargar_predictor() -> Predictor | None:
         # La API arranca igual; /api/predict responde 503 hasta que haya modelo.
         log.warning("No se encontró el modelo en %s", ruta)
         return None
-    return Predictor.cargar(ruta, cargar_params()["api"]["umbral_confianza_baja"])
+    api = cargar_params()["api"]
+    return Predictor.cargar(ruta, api["umbral_confianza_baja"], api["umbral_parecido"])
 
 
 @asynccontextmanager
