@@ -17,10 +17,10 @@ requires-python = ">=3.12,<3.13"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "backend*"]
+include = ["src*", "backend*", "agente*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "backend/tests"]
+testpaths = ["tests", "backend/tests", "agente/pruebas"]
 addopts = "-ra"
 
 [tool.ruff]
@@ -31,6 +31,10 @@ extend-exclude = ["notebooks", "frontend"]
 [tool.ruff.lint]
 # Errores, imports, nombres, bugs frecuentes y modernización de sintaxis.
 select = ["E", "F", "I", "N", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Nombres en español: «ErrorServicio» lleva «Error» adelante, no al final.
+"agente/*" = ["N818"]
 
 [tool.ruff.format]
 quote-style = "double"

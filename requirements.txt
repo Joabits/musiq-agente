@@ -26,3 +26,7 @@ psycopg[binary]==3.3.6
 bcrypt==5.0.0
 PyJWT==2.15.1
 email-validator==2.3.0
+
+# Agente del parcial final: Gemini y el cliente HTTP que llama a /api/predict
+google-genai==3.7.0
+httpx==0.28.1

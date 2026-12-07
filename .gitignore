@@ -51,3 +51,6 @@ desktop.ini
 
 # ---------- Resultados generados por los scripts ----------
 resultados/
+
+# ---------- Registro del agente (cada línea es una conversación) ----------
+agente/registros/
