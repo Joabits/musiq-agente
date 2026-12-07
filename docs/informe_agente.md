@@ -36,25 +36,48 @@ frase de la letra que devuelve `/api/predict` no se le pasa a Gemini.
 flowchart TD
     W[Página Asistente] -->|POST /api/agente| V{Validación<br/>1 a 1000 caracteres}
     V -->|no| E422[422 sin gastar llamadas]
-    V -->|sí| R[Router<br/>Gemini rápido]
-    R -->|confianza &lt; 0.6| AC[Pedir que aclare]
-    R -->|aclarar| PI1[Pedir un pedazo de la letra]
-    R -->|fuera_de_alcance| FA[Respuesta fija]
-    R -->|catalogo| C[buscar_catalogo<br/>GET /api/catalogo]
-    R -->|identificar| E1[Eslabón 1: extraer verso y artista<br/>Gemini rápido]
-    E1 --> K1{Código: el verso está en el mensaje<br/>y suma al menos 3 palabras}
+
+    subgraph P7["Patrón 7 · Router y especialistas"]
+        R[Router: identificar la intención<br/>Gemini rápido]
+        AC[Pedir que aclare]
+        PI1[Pedir un pedazo de la letra]
+        FA[Respuesta fija]
+        C[buscar_catalogo<br/>GET /api/catalogo]
+    end
+
+    subgraph P4["Patrón 4 · Prompt chaining"]
+        E1[Eslabón 1: extraer verso y artista<br/>Gemini rápido]
+        K1{Código: el verso está en el mensaje<br/>y suma al menos 3 palabras}
+        T[identificar_cancion<br/>POST /api/predict · Naive Bayes]
+        E2[Eslabón 2: decidir con el resultado real<br/>Gemini]
+        P{Código: política<br/>¿es candidata? ¿confianza o pista?}
+        L[enlaces_para_escuchar<br/>YouTube y Spotify]
+    end
+
+    V -->|sí| R
+    R -->|confianza &lt; 0.6| AC
+    R -->|aclarar| PI1
+    R -->|fuera_de_alcance| FA
+    R -->|catalogo| C
+    R -->|identificar| E1
+    E1 --> K1
     K1 -->|no| PI2[Pedir más letra]
-    K1 -->|sí| T[identificar_cancion<br/>POST /api/predict · Naive Bayes]
+    K1 -->|sí| T
     T -->|falla| ER[Error claro, sin adivinar]
-    T --> E2[Eslabón 2: decidir con el resultado real<br/>Gemini]
-    E2 --> P{Código: política<br/>¿es candidata? ¿confianza o pista?}
+    T -->|resultado real| E2
+    E2 --> P
     P -->|no| PI3[Pedir otra línea + 3 candidatas]
-    P -->|sí| L[enlaces_para_escuchar<br/>YouTube y Spotify]
+    P -->|sí| L
     L --> OK[Canción + enlaces]
+
+    classDef herramienta fill:#fdf2cc,stroke:#b8860b,color:#000
+    class C,T,L herramienta
 ```
 
-Cada atención deja una traza: la web la muestra en «Cómo lo decidió» y queda una línea en
-`agente/registros/agente.jsonl`.
+Los recuadros marcan dónde actúa cada patrón. En amarillo, las herramientas (patrón 1, Tool
+use): el router elige el especialista y la cadena usa la salida de cada paso como entrada del
+siguiente. Cada atención deja una traza: la web la muestra en «Cómo lo decidió» y queda una
+línea en `agente/registros/agente.jsonl`.
 
 ## 3. Patrones y por qué
 
@@ -124,7 +147,7 @@ milisegundos), cada verificación del código, los errores y la respuesta final.
 
 ## 5. Matriz de pruebas
 
-**Automáticas y reproducibles, sin red ni llave** (`pytest agente/pruebas`, 28 pruebas). Gemini
+**Automáticas y reproducibles, sin red ni llave** (`pytest agente/pruebas`, 29 pruebas). Gemini
 se reemplaza por un modelo con salidas fijas y la API por un transporte HTTP falso:
 
 | # | Caso del enunciado | Prueba | Se espera |
@@ -139,11 +162,13 @@ se reemplaza por un modelo con salidas fijas y la API por un transporte HTTP fal
 Otras pruebas cubren: canción elegida que no es candidata, verso inventado por el modelo,
 enrutador con poca confianza, 422 del servicio, Gemini caído en el router, en el eslabón 1 (se
 busca el mensaje entero) o en el eslabón 2 (decide la política del código), el token de sesión
-que llega al servicio y los topes.
+que llega al servicio, los topes y que el registro guardado en `docs/` no lleve la letra.
 
 **En vivo, con Gemini y la API reales** (`python -m agente.casos_demo --guardar`): corre 7
-casos y escribe [matriz_pruebas.md](matriz_pruebas.md) con la ruta, la salida, las llamadas,
-la duración y el id de la traza en el registro. El caso de falla apunta a un puerto cerrado, así
+casos y escribe [matriz_pruebas.md](matriz_pruebas.md): por cada caso, la entrada, el resultado
+esperado, el observado y su registro de ejecución paso a paso (ruta, llamadas al modelo,
+herramientas con argumentos y resultados, verificaciones y errores). El registro completo queda
+en [registro_casos.jsonl](registro_casos.jsonl), con la letra real tapada. El caso de falla apunta a un puerto cerrado, así
 que la caída es real. Resultado con `gemini-3.1-flash-lite` en el router y el eslabón 1 y
 `gemini-3.8-flash` en el eslabón 2: **7/7 casos como se esperaba**, todos al primer intento y sin
 respaldo; el caso válido reconoció la canción correcta del conjunto de prueba.
