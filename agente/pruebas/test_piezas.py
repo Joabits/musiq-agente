@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
+from google.genai import errors
 
+from agente.enrutador import Ruta
 from agente.herramientas import enlaces_para_escuchar
-from agente.llm import Uso
+from agente.llm import ClienteGemini, ErrorModelo, Uso
 from agente.registro import TopeAlcanzado, Traza
 from agente.texto import coincide_artista, contar_palabras, esta_en, normalizar
 
@@ -101,3 +105,55 @@ def test_api_pasa_el_token_y_lo_pendiente(cliente):
     )
     assert respuesta.status_code == 200
     assert falso.pedidos == [("otra línea", "luna de", "xyz")]
+
+
+class SdkFalso:
+    """Imita `client.models.generate_content`: por modelo, un error o un texto JSON."""
+
+    def __init__(self, **respuestas):
+        self.respuestas = respuestas
+        self.modelos: list[str] = []
+        self.models = self
+
+    def generate_content(self, *, model, contents, config):
+        self.modelos.append(model)
+        respuesta = self.respuestas[model]
+        if isinstance(respuesta, Exception):
+            raise respuesta
+        meta = SimpleNamespace(
+            prompt_token_count=10, candidates_token_count=5, thoughts_token_count=None
+        )
+        return SimpleNamespace(text=respuesta, usage_metadata=meta)
+
+
+RUTA_JSON = '{"intencion": "catalogo", "confianza": 0.9, "motivo": "x", "consulta": "Shakira"}'
+
+
+def saturado(codigo=503):
+    return errors.APIError(codigo, {"error": {"code": codigo, "message": "alta demanda"}})
+
+
+def gemini_con(sdk):
+    gemini = ClienteGemini("llave", "principal", "rapido", 5)
+    gemini._cliente = sdk
+    return gemini
+
+
+@pytest.mark.parametrize("codigo", [503, 429])
+def test_principal_saturado_usa_el_rapido_y_lo_anota(codigo):
+    sdk = SdkFalso(principal=saturado(codigo), rapido=RUTA_JSON)
+    ruta, uso = gemini_con(sdk).estructurado(Ruta, "x", sistema="s", rapido=False)
+
+    assert ruta.consulta == "Shakira"
+    assert sdk.modelos == ["principal", "rapido"]
+    assert uso.modelo == "rapido"
+    assert uso.extra == {"respaldo_de": "principal", "motivo": str(codigo)}
+
+
+def test_otros_errores_y_el_modelo_rapido_no_tienen_respaldo():
+    sdk = SdkFalso(principal=saturado(400), rapido=saturado(503))
+    with pytest.raises(ErrorModelo, match="400"):
+        gemini_con(sdk).estructurado(Ruta, "x", sistema="s", rapido=False)
+    with pytest.raises(ErrorModelo, match="503"):
+        gemini_con(sdk).estructurado(Ruta, "x", sistema="s", rapido=True)
+    assert sdk.modelos == ["principal", "rapido"]  # una llamada cada uno, sin reintentos

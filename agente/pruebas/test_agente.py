@@ -241,6 +241,21 @@ def test_gemini_caido_en_el_enrutador_responde_claro(registro):
     assert salida["traza"]["errores"][0]["donde"] == "modelo_de_lenguaje"
 
 
+def test_gemini_caido_en_el_eslabon_1_busca_el_mensaje_entero():
+    modelo = ModeloFalso(
+        Ruta=[ruta("identificar")],
+        Extraccion=[ErrorModelo("Gemini respondió 504: tiempo agotado")],
+        Decision=[decision()],
+    )
+    api = ApiFalsa()
+    salida = armar(modelo, api).atender(MENSAJE)
+
+    assert salida["tipo"] == "cancion"
+    assert api.textos == [MENSAJE]  # sin el eslabón 1 se busca el mensaje completo
+    assert salida["traza"]["errores"][0]["donde"] == "eslabon_1_extraer"
+    assert salida["traza"]["llamadas_llm"] == 3
+
+
 def test_gemini_caido_en_el_eslabon_2_decide_la_politica():
     modelo = ModeloFalso(
         Ruta=[ruta("identificar")],

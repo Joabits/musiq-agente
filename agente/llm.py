@@ -14,6 +14,9 @@ from pydantic import BaseModel, ValidationError
 
 T = TypeVar("T", bound=BaseModel)
 
+# Errores con los que el modelo principal cede el paso al rápido: saturado o sin cuota.
+CODIGOS_RESPALDO = (429, 503)
+
 
 class ErrorModelo(Exception):
     """El modelo de lenguaje no respondió, respondió un error o un JSON que no cumple el esquema."""
@@ -82,11 +85,23 @@ class ClienteGemini:
             response_mime_type="application/json",
             response_json_schema=esquema_para_gemini(esquema),
         )
+        extra: dict = {}
         inicio = time.perf_counter()
         try:
-            respuesta = self._sdk().models.generate_content(
-                model=modelo, contents=texto, config=config
-            )
+            try:
+                respuesta = self._sdk().models.generate_content(
+                    model=modelo, contents=texto, config=config
+                )
+            except errors.APIError as e:
+                # El principal saturado (503) o sin cuota (429) rechaza al instante: el mismo paso
+                # se intenta una vez con el modelo rápido, y el registro lo dice.
+                if rapido or e.code not in CODIGOS_RESPALDO or modelo == self.modelo_rapido:
+                    raise
+                extra = {"respaldo_de": modelo, "motivo": f"{e.code}"}
+                modelo = self.modelo_rapido
+                respuesta = self._sdk().models.generate_content(
+                    model=modelo, contents=texto, config=config
+                )
         except errors.APIError as e:
             raise ErrorModelo(f"Gemini respondió {e.code}: {e.message}") from e
         except ErrorModelo:
@@ -103,6 +118,7 @@ class ClienteGemini:
             if meta
             else 0,
             ms=ms,
+            extra=extra,
         )
         try:
             return esquema.model_validate_json(respuesta.text or ""), uso

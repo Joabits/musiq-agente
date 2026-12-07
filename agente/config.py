@@ -10,9 +10,10 @@ from dotenv import load_dotenv
 
 RAIZ = Path(__file__).resolve().parent.parent
 
-# Los dos modelos de Gemini: el rápido clasifica y extrae; el principal decide y redacta.
+# El rápido clasifica y extrae; el principal decide y redacta. Si el principal responde 503 o
+# 429, ese paso se repite con el rápido (agente/llm.py).
 MODELO_POR_DEFECTO = "gemini-3.8-flash"
-MODELO_RAPIDO_POR_DEFECTO = "gemini-3.5-flash-lite"
+MODELO_RAPIDO_POR_DEFECTO = "gemini-3.1-flash-lite"
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ def cargar_config() -> Config:
         prediccion_url=entorno.get("PREDICCION_URL", "http://localhost:8000").rstrip("/"),
         umbral_ruta=float(entorno.get("AGENTE_UMBRAL_RUTA", "0.6")),
         timeout_herramienta=float(entorno.get("AGENTE_TIMEOUT_HERRAMIENTA", "8")),
-        timeout_llm=float(entorno.get("AGENTE_TIMEOUT_LLM", "30")),
+        timeout_llm=float(entorno.get("AGENTE_TIMEOUT_LLM", "15")),
         ruta_registro=Path(
             entorno.get("AGENTE_REGISTRO", str(RAIZ / "agente" / "registros" / "agente.jsonl"))
         ),

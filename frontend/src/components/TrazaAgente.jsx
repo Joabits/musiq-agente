@@ -23,8 +23,9 @@ const ETIQUETAS = {
 
 function resumen(paso) {
   if (paso.tipo === 'llm') {
-    const { modelo, tokens_entrada: entrada, tokens_salida: salida, ms } = paso.uso
-    return `${modelo} · ${entrada} + ${salida} tokens · ${ms} ms`
+    const { modelo, tokens_entrada: entrada, tokens_salida: salida, ms, extra } = paso.uso
+    const respaldo = extra?.respaldo_de ? ` (respaldo: ${extra.respaldo_de} dio ${extra.motivo})` : ''
+    return `${modelo}${respaldo} · ${entrada} + ${salida} tokens · ${ms} ms`
   }
   if (paso.tipo === 'verificacion') return paso.detalle
   if (paso.error) return paso.error

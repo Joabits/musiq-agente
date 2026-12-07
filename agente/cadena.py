@@ -7,7 +7,8 @@
     política (código)          la canción elegida es una candidata y los enlaces están permitidos
     herramienta                enlaces_para_escuchar
 
-La salida de cada paso es la entrada del siguiente, y el código revisa cada una.
+La salida de cada paso es la entrada del siguiente, y el código revisa cada una. Si un eslabón
+falla, la cadena no se corta: sin el 1 se busca el mensaje entero; sin el 2 decide la política.
 """
 
 from __future__ import annotations
@@ -119,20 +120,28 @@ class CadenaIdentificar:
     ) -> dict:
         # --- Eslabón 1: extraer el verso y la pista (modelo rápido). ---
         traza.gastar_llm()
-        extraccion, uso = self.modelo.estructurado(
-            Extraccion,
-            f"Mensaje de la persona:\n{mensaje}",
-            sistema=SISTEMA_EXTRAER,
-            rapido=True,
-        )
-        traza.llm("eslabon_1_extraer", uso, extraccion.model_dump())
+        try:
+            extraccion, uso = self.modelo.estructurado(
+                Extraccion,
+                f"Mensaje de la persona:\n{mensaje}",
+                sistema=SISTEMA_EXTRAER,
+                rapido=True,
+            )
+            traza.llm("eslabon_1_extraer", uso, extraccion.model_dump())
+        except ErrorModelo as e:
+            # Sin el eslabón 1 la cadena sigue: el router ya vio letra, se busca el mensaje entero.
+            traza.error("eslabon_1_extraer", str(e))
+            extraccion = None
 
         # --- Verificación con código: el verso salió del mensaje y alcanza para buscar. ---
-        fragmento = extraccion.fragmento.strip()
-        if not normalizar(fragmento):
+        fragmento = extraccion.fragmento.strip() if extraccion else mensaje
+        pista = extraccion.pista_artista if extraccion else None
+        if extraccion is None:
+            traza.verificacion("verso_literal", False, "sin eslabón 1: se usa el mensaje completo")
+        elif not normalizar(fragmento):
             traza.verificacion("hay_letra", False, "el eslabón 1 no encontró letra")
             return salida("pedir_informacion", RESPUESTA_SIN_LETRA, pendiente=pendiente)
-        if esta_en(fragmento, mensaje):
+        elif esta_en(fragmento, mensaje):
             traza.verificacion("verso_literal", True, "el verso está tal cual en el mensaje")
         else:
             # El modelo cambió o completó palabras: no se le cree y se usa el mensaje completo.
@@ -163,7 +172,6 @@ class CadenaIdentificar:
         traza.herramienta(IDENTIFICAR.nombre, argumentos, resultado, _ms(inicio))
 
         # --- Eslabón 2: con el resultado real, el modelo decide qué hacer. ---
-        pista = extraccion.pista_artista
         entrada = {
             "mensaje": mensaje,
             "fragmento_usado": consulta,
