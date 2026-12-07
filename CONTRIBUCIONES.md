@@ -130,7 +130,7 @@ Detalle técnico en [docs/informe_agente.md](docs/informe_agente.md).
   herramientas, traza por atención en `agente/registros/agente.jsonl`.
 - **Web:** página Asistente con la conversación, la canción con sus enlaces y la traza «Cómo lo
   decidió» (`frontend/src/pages/Asistente.jsx`, `frontend/src/components/TrazaAgente.jsx`).
-- **Pruebas:** 24 pruebas sin red (`agente/pruebas/`), evaluación del enrutador y matriz en
+- **Pruebas:** 28 pruebas sin red (`agente/pruebas/`), evaluación del enrutador y matriz en
   vivo (`agente/evaluar_enrutador.py`, `agente/casos_demo.py`).
 - **Uso de IA:** asistido por Claude (Anthropic) en el diseño, el código, las pruebas y la
   documentación; los commits no llevan la línea `Co-Authored-By`. Gemini es el modelo que usa el

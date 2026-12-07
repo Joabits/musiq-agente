@@ -92,12 +92,22 @@ def revisar(caso: Caso, resultado: dict) -> tuple[bool, str]:
     return ok, flujo
 
 
-def fila(caso: Caso, resultado: dict, ok: bool, flujo: str) -> str:
+# Lugares del registro donde un error es de Gemini y no del agente ni de la herramienta.
+PASOS_GEMINI = ("modelo_de_lenguaje", "eslabon_1_extraer", "eslabon_2_decidir")
+
+
+def fallas_de_gemini(resultado: dict) -> list[str]:
+    return [e["donde"] for e in resultado["traza"]["errores"] if e["donde"] in PASOS_GEMINI]
+
+
+def fila(caso: Caso, resultado: dict, ok: bool, flujo: str, intentos: int) -> str:
     traza = resultado["traza"]
     obtenido = resultado["tipo"]
     if resultado.get("cancion"):
         c = resultado["cancion"]
         obtenido += f": «{c['titulo']}» · {c['artista']} ({round(c['probabilidad'] * 100)} %)"
+    if fallas := fallas_de_gemini(resultado):
+        obtenido += f" (Gemini falló en {', '.join(fallas)})"
     esperado = f"{caso.ruta} → {caso.tipo}"
     if caso.cancion:
         esperado += f": «{caso.cancion['titulo']}» · {caso.cancion['artista']}"
@@ -110,6 +120,7 @@ def fila(caso: Caso, resultado: dict, ok: bool, flujo: str) -> str:
         str(traza["llamadas_llm"]),
         str(traza["llamadas_herramientas"]),
         str(traza["duracion_ms"]),
+        str(intentos),
         f"`{traza['id']}`",
         "✔" if ok else "✘",
     ]
@@ -123,6 +134,10 @@ def main() -> None:
     parser.add_argument("--fragmento", help="fragmento para el caso válido (en vez del CSV)")
     parser.add_argument("--semilla", type=int, default=7, help="elige el fragmento del CSV")
     parser.add_argument("--pausa", type=float, default=4.0, help="segundos entre casos")
+    parser.add_argument(
+        "--reintentos", type=int, default=2, help="si el caso falla solo porque Gemini no respondió"
+    )
+    parser.add_argument("--espera", type=float, default=20.0, help="segundos antes de reintentar")
     argumentos = parser.parse_args()
 
     config = cargar_config()
@@ -154,18 +169,27 @@ def main() -> None:
         f"Generada por `python -m agente.casos_demo --guardar` el {datetime.now():%Y-%m-%d %H:%M}"
         f" con `{config.modelo}` y `{config.modelo_rapido}`, contra la API real en "
         f"`{config.prediccion_url}`. El id de cada fila es la línea de "
-        "`agente/registros/agente.jsonl` con la traza completa.",
+        "`agente/registros/agente.jsonl` con la traza completa. «Int.» cuenta los intentos: un "
+        "caso se repite si Gemini no respondió en algún paso (503 o 504).",
         "",
-        "| # | Caso | Entrada | Esperado | Obtenido (ruta → salida) | LLM | Herr. | ms | id | |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| # | Caso | Entrada | Esperado | Obtenido (ruta → salida) | LLM | Herr. | ms | Int. "
+        "| id | |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     aciertos = 0
     casos = armar_casos(fragmento, esperada)
     for caso in casos:
-        resultado = (caido if caso.servicio_caido else agente).atender(caso.mensaje, caso.pendiente)
-        ok, flujo = revisar(caso, resultado)
+        atiende = caido if caso.servicio_caido else agente
+        for intentos in range(1, argumentos.reintentos + 2):
+            resultado = atiende.atender(caso.mensaje, caso.pendiente)
+            ok, flujo = revisar(caso, resultado)
+            # Se repite si Gemini falló en algún paso: el caso debe mostrar su camino normal.
+            # Lo que hace el agente cuando Gemini falla lo cubren las pruebas automáticas.
+            if not fallas_de_gemini(resultado) or intentos > argumentos.reintentos:
+                break
+            time.sleep(argumentos.espera)
         aciertos += ok
-        lineas.append(fila(caso, resultado, ok, flujo))
+        lineas.append(fila(caso, resultado, ok, flujo, intentos))
         print(lineas[-1], flush=True)
         time.sleep(argumentos.pausa)
     lineas += ["", f"Resultado: {aciertos}/{len(casos)} casos como se esperaba."]

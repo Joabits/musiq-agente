@@ -189,8 +189,12 @@ El agente es otro servicio. Necesita la API del primer parcial corriendo (secci�
 una llave de Gemini:
 
 1. Crea la llave en [Google AI Studio](https://aistudio.google.com/apikey) con tu cuenta de
-   Google. El nivel gratuito alcanza para el parcial; en ese nivel Google puede usar los
-   mensajes para mejorar sus productos, así que no escribas datos personales en el chat.
+   Google. Para que `gemini-3.8-flash` responda sin cortes, el proyecto de Google Cloud de la
+   llave necesita facturación activa:
+   `gcloud billing projects link <proyecto> --billing-account=<cuenta>`. Sin facturación
+   funciona en el nivel gratuito, más lento y con el respaldo al modelo rápido; en ese nivel
+   Google puede usar los mensajes para mejorar sus productos, así que no escribas datos
+   personales en el chat.
 2. Pégala en tu `.env` (nunca en el código ni en Git): `GEMINI_API_KEY=...`. Las demás
    variables `AGENTE_*` de `.env.example` tienen valores por defecto.
 3. En otra terminal, con el entorno activado:

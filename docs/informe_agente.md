@@ -67,7 +67,9 @@ al modelo rápido (`agente/enrutador.py`) clasifica la intención con una confia
 0.6 no adivina y pide que la persona aclare. Cada especialista usa solo sus herramientas: el de
 catálogo nunca llama al clasificador y fuera de alcance no usa ninguna. Como es un clasificador,
 se mide como tal (`python -m agente.evaluar_enrutador`, 23 casos etiquetados con versos
-inventados, umbrales 0.6 y 0.9).
+inventados, umbrales 0.6 y 0.9). Resultado con `gemini-3.1-flash-lite`: **23/23 aciertos** con
+los dos umbrales y ningún reintento ([evaluacion_enrutador.md](evaluacion_enrutador.md)). En el
+nivel gratuito el resultado fue el mismo, pero 7 casos necesitaron reintento por 503 o 504.
 
 **Prompt chaining (patrón 4).** Para identificar, el camino es conocido y siempre es el mismo,
 así que no hace falta que el modelo planifique (`agente/cadena.py`). Son dos eslabones con una
@@ -111,8 +113,9 @@ la cadena. Llevan a una búsqueda, no a un video exacto; esa es su limitación.
 | Palabras de letra | mínimo 3, antes de llamar al clasificador | `agente/cadena.py` |
 | Llamadas a Gemini por mensaje | 3 como máximo (router + 2 eslabones) | `MAX_LLAMADAS_LLM` |
 | Herramientas por mensaje | 2 como máximo | `MAX_HERRAMIENTAS` |
-| Espera | 8 s la herramienta, 30 s Gemini | `.env` |
+| Espera | 8 s la herramienta, 15 s cada llamada a Gemini | `.env` |
 | Respuesta del modelo | 500 caracteres como máximo | `agente/cadena.py` |
+| Respaldo del principal | 1 reintento con el modelo rápido si responde 503 o 429 | `agente/llm.py` |
 
 Pasar un tope corta la atención con un error. El registro guarda por cada atención: id, fecha,
 mensaje, ruta elegida con confianza y motivo, cada llamada al modelo (modelo, tokens de
@@ -121,7 +124,7 @@ milisegundos), cada verificación del código, los errores y la respuesta final.
 
 ## 5. Matriz de pruebas
 
-**Automáticas y reproducibles, sin red ni llave** (`pytest agente/pruebas`, 24 pruebas). Gemini
+**Automáticas y reproducibles, sin red ni llave** (`pytest agente/pruebas`, 28 pruebas). Gemini
 se reemplaza por un modelo con salidas fijas y la API por un transporte HTTP falso:
 
 | # | Caso del enunciado | Prueba | Se espera |
@@ -134,21 +137,48 @@ se reemplaza por un modelo con salidas fijas y la API por un transporte HTTP fal
 | 5 | Falla del servicio de predicción | `test_5_servicio_de_prediccion_caido_responde_claro_sin_inventar` | `error` claro, sin canción |
 
 Otras pruebas cubren: canción elegida que no es candidata, verso inventado por el modelo,
-enrutador con poca confianza, 422 del servicio, Gemini caído en el router o en el eslabón 2
-(decide la política del código), el token de sesión que llega al servicio y los topes.
+enrutador con poca confianza, 422 del servicio, Gemini caído en el router, en el eslabón 1 (se
+busca el mensaje entero) o en el eslabón 2 (decide la política del código), el token de sesión
+que llega al servicio y los topes.
 
 **En vivo, con Gemini y la API reales** (`python -m agente.casos_demo --guardar`): corre 7
 casos y escribe [matriz_pruebas.md](matriz_pruebas.md) con la ruta, la salida, las llamadas,
 la duración y el id de la traza en el registro. El caso de falla apunta a un puerto cerrado, así
-que la caída es real.
+que la caída es real. Resultado con `gemini-3.1-flash-lite` en el router y el eslabón 1 y
+`gemini-3.8-flash` en el eslabón 2: **7/7 casos como se esperaba**, todos al primer intento y sin
+respaldo; el caso válido reconoció la canción correcta del conjunto de prueba.
 
 ## 6. Modelo de lenguaje
 
-Gemini, por la API de Google AI Studio: el nivel gratuito alcanza para el parcial y la API
-devuelve JSON que cumple un esquema. Se usan dos modelos: `gemini-3.5-flash-lite` (rápido y
-barato) para el router y el eslabón 1, y `gemini-3.8-flash` para el eslabón 2. Se cambian con
-`AGENTE_MODELO` y `AGENTE_MODELO_RAPIDO`. La llave va solo en `.env`. En el nivel gratuito
-Google puede usar los mensajes para mejorar sus productos: el chat no pide datos personales.
+Gemini, por la API de Google AI Studio, con la facturación activa en el proyecto de Google Cloud
+de la llave (nivel de pago). La API devuelve JSON que cumple un esquema. Hay dos papeles:
+
+- **Rápido** (router y eslabón 1): `gemini-3.1-flash-lite`. Clasificar y separar el verso son
+  tareas cortas; el patrón Router pide justamente un modelo barato delante.
+- **Principal** (eslabón 2): `gemini-3.8-flash`, el Flash más capaz y estable de Google, pensado
+  para agentes. Decide con el resultado real y redacta la respuesta.
+
+Si el principal responde 503 (saturado) o 429 (sin cuota), ese mismo paso se repite una vez con
+el modelo rápido y la traza lo anota («respaldo»). Se cambian con `AGENTE_MODELO` y
+`AGENTE_MODELO_RAPIDO`. Los modelos de razonamiento más grandes (`gemini-4-carbon`) cuestan 5
+veces más y agregan latencia sin mejorar una decisión que el código ya acota. La llave va solo
+en `.env`; el chat no pide datos personales.
+
+Medido con la misma llave antes y después de activar la facturación:
+
+| | Nivel gratuito | Con facturación |
+|---|---|---|
+| `gemini-3.8-flash` | 503 (demanda alta) casi siempre; entraba el respaldo | responde; unos 3 a 5 s en el eslabón 2 |
+| Gemini 4 (`gemini-4-neon`) | 429, «limit: 0» | responde |
+| `gemini-3.1-flash-lite` | responde, 2 a 15 s por llamada | 1 a 2 s por llamada |
+| Reintentos en la evaluación | 7 de 23 | 0 de 23 |
+
+La facturación se activó vinculando una cuenta de facturación al proyecto de la llave
+(`gcloud billing projects link`); la llave y el código no cambiaron.
+
+Como Gemini puede fallar, la cadena no depende de él para lo importante: si falla el eslabón 1,
+se busca el mensaje entero; si falla el eslabón 2, decide la política del código. Solo si falla
+el router el agente responde que el modelo no está disponible.
 
 ## 7. Limitaciones
 
@@ -156,8 +186,13 @@ Google puede usar los mensajes para mejorar sus productos: el chat no pide datos
   la letra. Con frases que la persona recuerda mal, la confianza baja y el agente pide otra
   línea.
 - El catálogo tiene 500 canciones; lo que no está ahí no se puede reconocer.
-- La confianza del router la declara el propio modelo; por eso se mide con casos etiquetados.
+- La confianza del router la declara el propio modelo y casi siempre es 0.9 o 1.0: en la
+  evaluación ningún umbral llegó a actuar. El umbral protege ante mensajes ambiguos, pero el
+  conjunto de 23 casos no tiene ninguno realmente ambiguo.
 - Los enlaces llevan a una búsqueda, no a la canción exacta.
+- Identificar una canción hace tres llamadas a Gemini y tarda de 7 a 9 s; la mayor parte es el
+  eslabón 2. Sin facturación la llave vuelve al nivel gratuito: tarda de 5 a 40 s y el principal
+  suele ceder el paso al modelo rápido.
 
 ## 8. Declaración de uso de IA
 
