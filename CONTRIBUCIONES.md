@@ -133,5 +133,4 @@ Detalle técnico en [docs/informe_agente.md](docs/informe_agente.md).
 - **Pruebas:** 28 pruebas sin red (`agente/pruebas/`), evaluación del enrutador y matriz en
   vivo (`agente/evaluar_enrutador.py`, `agente/casos_demo.py`).
 - **Uso de IA:** asistido por Claude (Anthropic) en el diseño, el código, las pruebas y la
-  documentación; los commits no llevan la línea `Co-Authored-By`. Gemini es el modelo que usa el
-  agente cuando corre.
+  documentación. Gemini es el modelo que usa el agente cuando corre.
