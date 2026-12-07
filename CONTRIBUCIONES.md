@@ -114,3 +114,24 @@ Rama `backend-2` · endpoints documentados en [docs/api.md](docs/api.md).
   [#6](https://github.com/Clasificador-Musica-y-letra/identificador-canciones/pull/6).
 - **Uso de IA:** asistido por Claude (Anthropic); los commits hasta el 31 de octubre llevan
   `Co-Authored-By: Claude`.
+
+## Parcial final: agente de IA (individual)
+
+Repositorio individual de Daniel (Joabits), creado desde la etiqueta `entrega-final`
+(`cb91055`) del repositorio del equipo, con todo su historial. Lo anterior a esa etiqueta es el
+trabajo del equipo descrito arriba; los commits posteriores son del agente y son solo de Daniel.
+Detalle técnico en [docs/informe_agente.md](docs/informe_agente.md).
+
+- **Agente:** servicio FastAPI en el puerto 8001 con Router y especialistas + Prompt chaining
+  sobre Tool use, con Gemini como modelo de lenguaje (`agente/`).
+- **Herramientas:** `identificar_cancion` y `buscar_catalogo` sobre la API del primer parcial,
+  y `enlaces_para_escuchar` (búsqueda en YouTube y Spotify armada en código).
+- **Límites y registro:** validación del mensaje, topes de 3 llamadas al modelo y 2
+  herramientas, traza por atención en `agente/registros/agente.jsonl`.
+- **Web:** página Asistente con la conversación, la canción con sus enlaces y la traza «Cómo lo
+  decidió» (`frontend/src/pages/Asistente.jsx`, `frontend/src/components/TrazaAgente.jsx`).
+- **Pruebas:** 24 pruebas sin red (`agente/pruebas/`), evaluación del enrutador y matriz en
+  vivo (`agente/evaluar_enrutador.py`, `agente/casos_demo.py`).
+- **Uso de IA:** asistido por Claude (Anthropic) en el diseño, el código, las pruebas y la
+  documentación; los commits no llevan la línea `Co-Authored-By`. Gemini es el modelo que usa el
+  agente cuando corre.

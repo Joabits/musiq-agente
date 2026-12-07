@@ -8,12 +8,32 @@ clasificación de texto supervisada multiclase: cada canción del catálogo es u
 El fragmento pasa por un pipeline de NLP (limpieza, normalización, stop words,
 stemming o lematización, n-gramas y TF-IDF) y lo clasifica un modelo KNN o Naive Bayes.
 
+## Agente de IA (parcial final, individual)
+
+Este repositorio es la versión individual de Daniel (Joabits) para el parcial final: le suma a
+Musiq un **agente de IA** que se usa desde la página **Asistente** de la web. La persona escribe
+como habla («hay una canción que dice… y creo que era de…») y el agente decide qué hacer: separa
+la letra, llama al modelo Naive Bayes del primer parcial como herramienta, revisa el resultado y
+responde con la canción y enlaces de búsqueda en YouTube y Spotify, o pide otra línea.
+
+- **Versión base:** repositorio del equipo
+  [Clasificador-Musica-y-letra/identificador-canciones](https://github.com/Clasificador-Musica-y-letra/identificador-canciones),
+  etiqueta `entrega-final` (commit `cb91055`). Todo lo anterior a esa etiqueta es trabajo del
+  equipo; lo posterior es del agente.
+- **Patrones:** Router y especialistas + Prompt chaining, sobre Tool use.
+- **Modelo de lenguaje:** Gemini (API de Google AI Studio).
+- **Código:** [agente/](agente/) (servicio en el puerto 8001) y
+  [frontend/src/pages/Asistente.jsx](frontend/src/pages/Asistente.jsx).
+- **Informe técnico:** [docs/informe_agente.md](docs/informe_agente.md).
+
 ## Arquitectura
 
 ```
 Entrenamiento:  dataset de Genius y LRCLIB → python -m src.pipeline → models/model.joblib
 Uso:            navegador → frontend (React + Vite) → API (FastAPI) → model.joblib
                                                                └→ PostgreSQL (historial)
+Agente:         página Asistente → API del agente (8001) → Gemini (enrutar, extraer, decidir)
+                                                        └→ API del primer parcial (8000) como herramienta
 ```
 
 El backend carga el pipeline guardado y nunca reimplementa el preprocesamiento:
@@ -30,7 +50,13 @@ src/                    Modelo
 backend/                API REST
   app/                  aplicación FastAPI y routers
   tests/                pruebas de la API
-frontend/               interfaz en React + Vite
+agente/                 agente de IA del parcial final (puerto 8001)
+  enrutador.py          Router: elige el flujo con el modelo rápido de Gemini
+  cadena.py             Prompt chaining: extraer verso → herramienta → decidir → política
+  herramientas.py       identificar_cancion y buscar_catalogo (API del primer parcial) y enlaces
+  registro.py           traza de cada atención y límites de llamadas
+  pruebas/              pruebas sin red; datos/ tiene los casos del enrutador
+frontend/               interfaz en React + Vite (página Asistente para el agente)
 tests/                  pruebas del modelo y del NLP
 notebooks/              análisis exploratorio y de errores
 data/                   datos crudos y procesados (no se suben a Git)
@@ -51,8 +77,8 @@ params.yaml             todos los parámetros del modelo y del NLP
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/Joabits/musiq-agente.git
+cd musiq-agente
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -66,8 +92,8 @@ Si PowerShell bloquea la activación del entorno, ejecuta una sola vez:
 ### Linux y macOS
 
 ```bash
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/Joabits/musiq-agente.git
+cd musiq-agente
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -157,6 +183,39 @@ arranca igual y `/api/predict` responde 503.
 Por defecto la API acepta peticiones del frontend en `http://localhost:5173`. Para otros
 orígenes, define `CORS_ORIGINS` separados por comas.
 
+## Levantar el agente
+
+El agente es otro servicio. Necesita la API del primer parcial corriendo (sección anterior) y
+una llave de Gemini:
+
+1. Crea la llave en [Google AI Studio](https://aistudio.google.com/apikey) con tu cuenta de
+   Google. El nivel gratuito alcanza para el parcial; en ese nivel Google puede usar los
+   mensajes para mejorar sus productos, así que no escribas datos personales en el chat.
+2. Pégala en tu `.env` (nunca en el código ni en Git): `GEMINI_API_KEY=...`. Las demás
+   variables `AGENTE_*` de `.env.example` tienen valores por defecto.
+3. En otra terminal, con el entorno activado:
+
+```bash
+uvicorn agente.api:app --port 8001
+```
+
+- Estado del agente, de la herramienta y de la llave: http://localhost:8001/api/agente/salud
+- Documentación Swagger: http://localhost:8001/api/agente/docs
+- Cada atención queda en `agente/registros/agente.jsonl` (no se sube a Git): ruta elegida,
+  llamadas al modelo con tokens y milisegundos, herramientas con sus argumentos y resultados,
+  verificaciones del código y errores.
+
+Pruebas y evaluación:
+
+```bash
+pytest agente/pruebas                        # sin red ni llave: Gemini y la API son falsos
+python -m agente.evaluar_enrutador --guardar # enrutador con Gemini real → docs/evaluacion_enrutador.md
+python -m agente.casos_demo --guardar        # matriz de pruebas en vivo → docs/matriz_pruebas.md
+```
+
+`casos_demo` usa un fragmento del conjunto de prueba (`data/processed/fragmentos.csv`) para el
+caso válido, sin imprimir la letra, y apunta a un puerto cerrado para el caso del servicio caído.
+
 ## Levantar el frontend
 
 En otra terminal, con la API corriendo:
@@ -167,8 +226,9 @@ npm install
 npm run dev
 ```
 
-Se abre en http://localhost:5173. Usa la API en `http://localhost:8000`; para otra dirección,
-define `VITE_API_URL` en `frontend/.env` (plantilla en `frontend/.env.example`).
+Se abre en http://localhost:5173. Usa la API en `http://localhost:8000` y el agente en
+`http://localhost:8001`; para otras direcciones, define `VITE_API_URL` y `VITE_AGENTE_URL` en
+`frontend/.env` (plantilla en `frontend/.env.example`). El agente está en el menú **Asistente**.
 
 La búsqueda por voz usa la Web Speech API del navegador: funciona en Chrome y Edge, con
 internet, y necesita permiso para usar el micrófono.
