@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from google.genai import errors
 
+from agente.casos_demo import OCULTO, tapar_letra
 from agente.enrutador import Ruta
 from agente.herramientas import enlaces_para_escuchar
 from agente.llm import ClienteGemini, ErrorModelo, Uso
@@ -157,3 +158,23 @@ def test_otros_errores_y_el_modelo_rapido_no_tienen_respaldo():
     with pytest.raises(ErrorModelo, match="503"):
         gemini_con(sdk).estructurado(Ruta, "x", sistema="s", rapido=True)
     assert sdk.modelos == ["principal", "rapido"]  # una llamada cada uno, sin reintentos
+
+
+def test_el_registro_que_va_a_docs_no_lleva_la_letra():
+    verso = "Luna de papel\nsobre el mar azul de la bahía"  # inventado, en dos líneas
+    entrada = {
+        "mensaje": f"Hay una que dice «{verso}», ¿cuál es?",
+        "pasos": [
+            {"salida": {"fragmento": "luna de papel sobre el mar azul de la bahía"}},
+            {"argumentos": {"fragmento": "sobre el mar azul de la"}},
+            {"salida": {"respuesta": "Es «Bahía» de Los Faros, probabilidad 91 %."}},
+        ],
+        "llamadas_llm": 3,
+    }
+    tapada = tapar_letra(entrada, verso)
+    assert "papel" not in str(tapada) and "bahía de" not in str(tapada)
+    assert OCULTO in tapada["mensaje"]
+    assert tapada["pasos"][0]["salida"]["fragmento"] == OCULTO  # cambian espacios y mayúsculas
+    assert tapada["pasos"][1]["argumentos"]["fragmento"] == OCULTO  # un pedazo
+    assert tapada["pasos"][2] == entrada["pasos"][2]  # lo demás queda igual
+    assert tapada["llamadas_llm"] == 3

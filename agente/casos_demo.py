@@ -2,24 +2,29 @@
 
     python -m agente.casos_demo            # imprime la matriz
     python -m agente.casos_demo --guardar  # además escribe docs/matriz_pruebas.md
+                                           # y docs/registro_casos.jsonl
 
 Necesita GEMINI_API_KEY en el .env y la API del primer parcial levantada en PREDICCION_URL.
-Cada atención queda en agente/registros/agente.jsonl; la columna «id» de la matriz la ubica.
+Cada atención queda en agente/registros/agente.jsonl. Con --guardar, el registro de cada caso
+también va a docs/: resumido en la matriz y completo en registro_casos.jsonl.
 
 El caso válido usa un fragmento real del conjunto de prueba (data/processed/fragmentos.csv) o
-el que se pase con --fragmento. La letra no se imprime ni se guarda en docs/: solo el título y
-el artista esperados. Las pruebas automáticas sin red están en agente/pruebas/.
+el que se pase con --fragmento. La letra no se imprime ni se guarda en docs/ (se tapa también
+en el registro): solo el título y el artista esperados. Las pruebas automáticas sin red están
+en agente/pruebas/.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 import random
 import sys
 import time
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from agente.agente import Agente
 from agente.config import RAIZ, cargar_config
@@ -30,6 +35,8 @@ from agente.texto import normalizar
 
 FRAGMENTOS = RAIZ / "data" / "processed" / "fragmentos.csv"
 SALIDA = RAIZ / "docs" / "matriz_pruebas.md"
+SALIDA_REGISTRO = RAIZ / "docs" / "registro_casos.jsonl"
+OCULTO = "⟨fragmento real del conjunto de prueba⟩"
 # Un puerto donde no escucha nadie: el servicio de predicción «caído» es real, no simulado.
 URL_CAIDA = "http://127.0.0.1:9"
 # Verso inventado para el caso de confianza baja (no es letra de ninguna canción).
@@ -59,9 +66,94 @@ def fragmento_de_prueba(semilla: int) -> dict:
     return random.Random(semilla).choice(filas)
 
 
+def _plano(texto: str) -> str:
+    return " ".join(texto.split()).lower()
+
+
+def tapar_letra(valor: Any, fragmento: str) -> Any:
+    """Copia del registro sin la letra real, para guardarlo en docs/ (derechos de autor).
+
+    Tapa el fragmento aunque cambien los espacios o las mayúsculas, un pedazo suyo (el verso que
+    separa el eslabón 1) y cualquier texto hecho casi solo de sus palabras.
+    """
+    clave = _plano(fragmento)
+    palabras = set(clave.split())
+
+    def tapar(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: tapar(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [tapar(x) for x in v]
+        if not isinstance(v, str):
+            return v
+        plano = _plano(v)
+        if clave and clave in plano:
+            return plano.replace(clave, OCULTO)
+        if len(plano) >= 12 and plano in clave:
+            return OCULTO
+        propias = plano.split()
+        if len(propias) >= 4 and sum(p in palabras for p in propias) >= 0.8 * len(propias):
+            return OCULTO
+        return v
+
+    return tapar(valor)
+
+
+def _json(valor: Any, largo: int = 260) -> str:
+    texto = json.dumps(valor, ensure_ascii=False).replace("`", "'")
+    return texto if len(texto) <= largo else texto[: largo - 1] + "…"
+
+
+def _cuantas(n: int, singular: str, plural: str) -> str:
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def registro_en_markdown(caso: Caso, entrada: dict) -> list[str]:
+    """El registro de ejecución de un caso, paso a paso y legible en el informe."""
+    llamadas = _cuantas(entrada["llamadas_llm"], "llamada al modelo", "llamadas al modelo")
+    herramientas = _cuantas(entrada["llamadas_herramientas"], "herramienta", "herramientas")
+    lineas = [
+        f"### Caso {caso.numero} · {caso.nombre}",
+        "",
+        f"`{entrada['id']}` · {entrada['duracion_ms']} ms · {llamadas} · {herramientas} · "
+        f"entrada: {entrada['mensaje']}",
+        "",
+    ]
+    if ruta := entrada.get("ruta"):
+        lineas.append(
+            f"1. **Ruta** `{ruta.get('flujo')}` (intención `{ruta.get('intencion')}`, confianza "
+            f"{ruta.get('confianza')}, umbral {ruta.get('umbral')}): {ruta.get('motivo', '')}"
+        )
+    for paso in entrada["pasos"]:
+        if paso["tipo"] == "llm":
+            uso = paso["uso"]
+            respaldo = uso.get("extra", {}).get("respaldo_de")
+            nota = f", respaldo de `{respaldo}`" if respaldo else ""
+            lineas.append(
+                f"1. **Modelo** `{paso['nombre']}` con `{uso['modelo']}` ({uso['ms']} ms{nota}): "
+                f"`{_json(paso['salida'])}`"
+            )
+        elif paso["tipo"] == "herramienta":
+            if "error" in paso:
+                salida = f"error: {paso['error']}"
+            else:
+                salida = f"`{_json(paso['resultado'])}`"
+            lineas.append(
+                f"1. **Herramienta** `{paso['nombre']}` `{_json(paso['argumentos'], 120)}` "
+                f"({paso['ms']} ms): {salida}"
+            )
+        else:
+            marca = "✔" if paso["ok"] else "✘"
+            lineas.append(f"1. **Código** `{paso['nombre']}` {marca} {paso['detalle']}")
+    for error in entrada["errores"]:
+        lineas.append(f"1. **Error** en `{error['donde']}`: {error['mensaje']}")
+    lineas += [f"1. **Respuesta** `{entrada['tipo']}`: {entrada['respuesta']}", ""]
+    return lineas
+
+
 def armar_casos(fragmento: str, esperada: dict | None) -> list[Caso]:
     valido = f"Hay una canción que dice «{fragmento}», ¿cuál es?"
-    oculto = "Hay una canción que dice «⟨fragmento real del conjunto de prueba⟩», ¿cuál es?"
+    oculto = f"Hay una canción que dice «{OCULTO}», ¿cuál es?"
     return [
         Caso("1", "Válido: usa el modelo", valido, oculto, "identificar", "cancion",
              cancion=esperada),
@@ -168,9 +260,10 @@ def main() -> None:
         "",
         f"Generada por `python -m agente.casos_demo --guardar` el {datetime.now():%Y-%m-%d %H:%M}"
         f" con `{config.modelo}` y `{config.modelo_rapido}`, contra la API real en "
-        f"`{config.prediccion_url}`. El id de cada fila es la línea de "
-        "`agente/registros/agente.jsonl` con la traza completa. «Int.» cuenta los intentos: un "
-        "caso se repite si Gemini no respondió en algún paso (503 o 504).",
+        f"`{config.prediccion_url}`. Debajo de la tabla está el registro de ejecución de cada "
+        "caso; completo, en [registro_casos.jsonl](registro_casos.jsonl), con la letra real "
+        "tapada. «Int.» cuenta los intentos: un caso se repite si Gemini no respondió en algún "
+        "paso (503 o 504).",
         "",
         "| # | Caso | Entrada | Esperado | Obtenido (ruta → salida) | LLM | Herr. | ms | Int. "
         "| id | |",
@@ -178,6 +271,7 @@ def main() -> None:
     ]
     aciertos = 0
     casos = armar_casos(fragmento, esperada)
+    registros: list[tuple[Caso, dict]] = []
     for caso in casos:
         atiende = caido if caso.servicio_caido else agente
         for intentos in range(1, argumentos.reintentos + 2):
@@ -191,14 +285,29 @@ def main() -> None:
         aciertos += ok
         lineas.append(fila(caso, resultado, ok, flujo, intentos))
         print(lineas[-1], flush=True)
+        entrada = {
+            **resultado["traza"],
+            "caso": caso.numero,
+            "mensaje": caso.visible,
+            "tipo": resultado["tipo"],
+            "respuesta": resultado["respuesta"],
+        }
+        registros.append((caso, tapar_letra(entrada, fragmento)))
         time.sleep(argumentos.pausa)
-    lineas += ["", f"Resultado: {aciertos}/{len(casos)} casos como se esperaba."]
+    lineas += ["", f"Resultado: {aciertos}/{len(casos)} casos como se esperaba.", ""]
+    lineas += ["## Registro de ejecución", ""]
+    for caso, entrada in registros:
+        lineas += registro_en_markdown(caso, entrada)
 
-    texto = "\n".join(lineas) + "\n"
+    texto = "\n".join(lineas).rstrip() + "\n"
     print("\n" + texto)
     if argumentos.guardar:
         SALIDA.write_text(texto, encoding="utf-8")
-        print(f"Guardado en docs/{SALIDA.name}")
+        SALIDA_REGISTRO.write_text(
+            "".join(json.dumps(e, ensure_ascii=False) + "\n" for _, e in registros),
+            encoding="utf-8",
+        )
+        print(f"Guardado en docs/{SALIDA.name} y docs/{SALIDA_REGISTRO.name}")
 
 
 if __name__ == "__main__":
