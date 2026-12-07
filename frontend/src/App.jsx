@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
+import { SECCION_BUSCAR } from './busqueda.js'
 import Encabezado from './components/Encabezado.jsx'
+import { useMemoria } from './memoria.js'
 import Analizar from './pages/Analizar.jsx'
 import Archivo from './pages/Archivo.jsx'
 import Asistente from './pages/Asistente.jsx'
@@ -12,11 +14,21 @@ import Metricas from './pages/Metricas.jsx'
 import Resultado from './pages/Resultado.jsx'
 
 export default function App() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const [, setUltimaBusqueda] = useMemoria('buscar-ultima', { ruta: '/', estado: null })
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+
+  // Dónde quedó la sección Buscar (el campo, el resultado o el análisis), para volver ahí
+  // desde el menú. También se actualiza cuando la persona responde «¿Era esta?».
+  useEffect(() => {
+    if (!SECCION_BUSCAR.includes(location.pathname)) return
+    const ruta = location.state ? location.pathname : '/'
+    setUltimaBusqueda({ ruta, estado: location.state ?? null })
+  }, [location, setUltimaBusqueda])
 
   return (
     <>

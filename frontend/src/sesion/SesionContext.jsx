@@ -9,6 +9,7 @@ import {
   leerToken,
   usuarioDeLaSesion,
 } from '../api/cliente.js'
+import { olvidarTodo } from '../memoria.js'
 
 const Sesion = createContext(null)
 
@@ -35,6 +36,7 @@ export function SesionProvider({ children }) {
       entrar(await crearCuenta(nombre, correo, contrasena)),
     salir() {
       borrarToken()
+      olvidarTodo()
       setUsuario(null)
     },
   }

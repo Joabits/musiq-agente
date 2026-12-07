@@ -1,8 +1,7 @@
-import { useState } from 'react'
-
 import { predecirArchivo } from '../api/cliente.js'
 import { porcentaje } from '../busqueda.js'
 import { IconoArchivo, IconoBajar, IconoSubir } from '../components/Iconos.jsx'
+import { useMemoria } from '../memoria.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
 const ESTADOS = {
@@ -41,9 +40,11 @@ function EstadoDeFila({ fila }) {
 }
 
 export default function Archivo() {
-  const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState('')
-  const [resultado, setResultado] = useState(null)
+  // En memoria: el resultado sigue ahí al ir a otra pantalla y volver, y si el archivo
+  // termina de procesarse mientras tanto, también.
+  const [enviando, setEnviando] = useMemoria('archivo-enviando', false, { guardar: false })
+  const [error, setError] = useMemoria('archivo-error', '', { guardar: false })
+  const [resultado, setResultado] = useMemoria('archivo-resultado', null)
   const { usuario } = useSesion()
 
   // Las reglas del archivo (formato, tamaño, filas) las valida la API.

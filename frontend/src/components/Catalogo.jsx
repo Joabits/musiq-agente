@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
+import { useMemoria } from '../memoria.js'
 import { IconoBuscar, IconoEquis } from './Iconos.jsx'
 
 const ORDENES = [
@@ -19,8 +20,8 @@ const normalizar = (texto) =>
 const comparar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true })
 
 export default function Catalogo({ canciones }) {
-  const [consulta, setConsulta] = useState('')
-  const [orden, setOrden] = useState('titulo')
+  const [consulta, setConsulta] = useMemoria('catalogo-consulta', '')
+  const [orden, setOrden] = useMemoria('catalogo-orden', 'titulo')
 
   // Se normaliza y se ordena una sola vez: el filtro corre con cada letra que se escribe.
   // Se ordena por el texto normalizado para que «¡Corre!» quede en la C y no antes de la A.

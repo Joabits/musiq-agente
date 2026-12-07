@@ -1,6 +1,9 @@
 // Lo que recibe la pantalla de resultado en location.state. Va en el historial del
 // navegador para que sobreviva a recargar la página y a volver atrás.
 
+// Pantallas de la sección Buscar: el campo, el resultado y el análisis del fragmento.
+export const SECCION_BUSCAR = ['/', '/resultado', '/analizar']
+
 export const estadoDeBusqueda = (texto, origen, resultado, usuario) => ({
   texto,
   origen,

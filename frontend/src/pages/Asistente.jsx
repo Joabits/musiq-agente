@@ -5,6 +5,7 @@ import { anchoDeBarra, porcentaje } from '../busqueda.js'
 import { IconoMicrofono, IconoNota } from '../components/Iconos.jsx'
 import Microfono from '../components/Microfono.jsx'
 import TrazaAgente from '../components/TrazaAgente.jsx'
+import { useMemoria } from '../memoria.js'
 
 // Atajos para la demostración: ninguno trae letra, la letra la escribe la persona.
 const SUGERENCIAS = [
@@ -107,13 +108,15 @@ function Mensaje({ mensaje }) {
 }
 
 export default function Asistente() {
-  const [mensajes, setMensajes] = useState([SALUDO])
-  const [texto, setTexto] = useState('')
-  const [pendiente, setPendiente] = useState(null)
-  const [enviando, setEnviando] = useState(false)
+  // En memoria: al ir a otra pantalla y volver, la conversación sigue donde quedó, y una
+  // respuesta que llega mientras tanto no se pierde.
+  const [mensajes, setMensajes] = useMemoria('asistente-mensajes', [SALUDO])
+  const [texto, setTexto] = useMemoria('asistente-texto', '')
+  const [pendiente, setPendiente] = useMemoria('asistente-pendiente', null)
+  const [enviando, setEnviando] = useMemoria('asistente-enviando', false, { guardar: false })
+  const [error, setError] = useMemoria('asistente-error', '', { guardar: false })
   const [dictar, setDictar] = useState(false)
   const [escuchando, setEscuchando] = useState(false)
-  const [error, setError] = useState('')
   const chat = useRef(null)
 
   // Baja la conversación al último mensaje sin mover el resto de la página.
@@ -143,6 +146,12 @@ export default function Asistente() {
   function alEnviar(evento) {
     evento.preventDefault()
     if (!escuchando) enviar(texto)
+  }
+
+  function empezarDeNuevo() {
+    setMensajes([SALUDO])
+    setPendiente(null)
+    setError('')
   }
 
   function alPresionarTecla(evento) {
@@ -220,6 +229,16 @@ export default function Asistente() {
               <IconoMicrofono tamano={20} />
               {dictar ? 'Ocultar micrófono' : 'Dictar'}
             </button>
+            {mensajes.length > 1 && (
+              <button
+                type="button"
+                className="boton"
+                onClick={empezarDeNuevo}
+                disabled={enviando || escuchando}
+              >
+                Nueva conversación
+              </button>
+            )}
           </div>
         </form>
 

@@ -6,6 +6,7 @@ import { estadoDeBusqueda } from '../busqueda.js'
 import { IconoBuscar, IconoSubir } from '../components/Iconos.jsx'
 import Microfono from '../components/Microfono.jsx'
 import UltimasBusquedas from '../components/UltimasBusquedas.jsx'
+import { useMemoria } from '../memoria.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
 function etiquetaDePalabras(texto) {
@@ -16,8 +17,9 @@ function etiquetaDePalabras(texto) {
 }
 
 export default function Buscar() {
-  const [texto, setTexto] = useState('')
-  const [porVoz, setPorVoz] = useState(false)
+  // Lo escrito sigue ahí al ir a otra pantalla y volver.
+  const [texto, setTexto] = useMemoria('buscar-texto', '')
+  const [porVoz, setPorVoz] = useMemoria('buscar-por-voz', false)
   const [escuchando, setEscuchando] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
@@ -37,9 +39,11 @@ export default function Buscar() {
     setError('')
     try {
       const resultado = await predecir(texto, origen)
-      navigate('/resultado', {
-        state: estadoDeBusqueda(texto.trim(), origen, resultado, usuario),
-      })
+      const estado = estadoDeBusqueda(texto.trim(), origen, resultado, usuario)
+      // Ya buscado: «Buscar otra» vuelve a un campo vacío.
+      setTexto('')
+      setPorVoz(false)
+      navigate('/resultado', { state: estado })
     } catch (e) {
       setError(e.message)
       setBuscando(false)

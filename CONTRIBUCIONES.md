@@ -130,6 +130,9 @@ Detalle técnico en [docs/informe_agente.md](docs/informe_agente.md).
   herramientas, traza por atención en `agente/registros/agente.jsonl`.
 - **Web:** página Asistente con la conversación, la canción con sus enlaces y la traza «Cómo lo
   decidió» (`frontend/src/pages/Asistente.jsx`, `frontend/src/components/TrazaAgente.jsx`).
+  Las pantallas conservan lo que tenían al ir a otra y volver (conversación, fragmento,
+  resultado, archivo, filtros) hasta cerrar la pestaña o salir de la cuenta
+  (`frontend/src/memoria.js`).
 - **Pruebas:** 29 pruebas sin red (`agente/pruebas/`), evaluación del enrutador y matriz en
   vivo (`agente/evaluar_enrutador.py`, `agente/casos_demo.py`).
 - **Uso de IA:** asistido por Claude (Anthropic) en el diseño, el código, las pruebas y la

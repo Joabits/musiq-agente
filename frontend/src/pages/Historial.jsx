@@ -10,6 +10,7 @@ import {
   IconoMicrofono,
   IconoTexto,
 } from '../components/Iconos.jsx'
+import { useMemoria } from '../memoria.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
 
 const LIMITE = 10
@@ -46,8 +47,9 @@ function formatearFecha(iso) {
 
 export default function Historial() {
   const { usuario } = useSesion()
-  const [filtro, setFiltro] = useState('todas')
-  const [desde, setDesde] = useState(0)
+  // El filtro y la página siguen donde quedaron al volver a esta pantalla.
+  const [filtro, setFiltro] = useMemoria('historial-filtro', 'todas')
+  const [desde, setDesde] = useMemoria('historial-desde', 0)
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')

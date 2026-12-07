@@ -1,11 +1,13 @@
 import { Link, useLocation } from 'react-router-dom'
 
+import { SECCION_BUSCAR } from '../busqueda.js'
+import { useMemoria } from '../memoria.js'
 import { useSesion } from '../sesion/SesionContext.jsx'
 import { useTema } from '../tema/useTema.js'
 import { IconoLuna, IconoSol, Logo } from './Iconos.jsx'
 
 const MENU = [
-  { ruta: '/', texto: 'Buscar', activaEn: ['/', '/resultado', '/analizar'] },
+  { ruta: '/', texto: 'Buscar', activaEn: SECCION_BUSCAR },
   { ruta: '/asistente', texto: 'Asistente', activaEn: ['/asistente'] },
   { ruta: '/archivo', texto: 'Archivo', activaEn: ['/archivo'] },
   { ruta: '/historial', texto: 'Historial', activaEn: ['/historial'] },
@@ -23,6 +25,12 @@ function iniciales(nombre) {
 export default function Encabezado() {
   const { pathname } = useLocation()
   const { usuario, salir } = useSesion()
+  const [ultimaBusqueda] = useMemoria('buscar-ultima', { ruta: '/', estado: null })
+  // Desde otra pantalla, «Buscar» vuelve a donde quedó la búsqueda (por ejemplo, el
+  // resultado). Estando ya en Buscar, lleva a una búsqueda nueva.
+  const volverABuscar = SECCION_BUSCAR.includes(pathname)
+    ? { ruta: '/', estado: null }
+    : ultimaBusqueda
   const { tema, cambiarTema } = useTema()
   const etiquetaTema = tema === 'claro' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'
 
@@ -37,7 +45,8 @@ export default function Encabezado() {
         {MENU.map(({ ruta, texto, activaEn }) => (
           <Link
             key={ruta}
-            to={ruta}
+            to={ruta === '/' ? volverABuscar.ruta : ruta}
+            state={ruta === '/' ? volverABuscar.estado : undefined}
             aria-current={activaEn.includes(pathname) ? 'page' : undefined}
           >
             {texto}
