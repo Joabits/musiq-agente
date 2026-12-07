@@ -24,8 +24,10 @@ responde con la canción y enlaces de búsqueda en YouTube y Spotify, o pide otr
 - **Modelo de lenguaje:** Gemini (API de Google AI Studio).
 - **Código:** [agente/](agente/) (servicio en el puerto 8001) y
   [frontend/src/pages/Asistente.jsx](frontend/src/pages/Asistente.jsx).
-- **Informe técnico:** [docs/informe_agente.md](docs/informe_agente.md), con el diagrama del
-  flujo, los patrones y la matriz de pruebas.
+- **Informe técnico:** [docs/informe_agente_ia.pdf](docs/informe_agente_ia.pdf) (con carátula;
+  también en [Word](docs/informe_agente_ia.docx)) y su versión en Markdown,
+  [docs/informe_agente.md](docs/informe_agente.md), con los diagramas del flujo, los patrones y
+  la matriz de pruebas.
 - **Pruebas y evidencias:** [docs/matriz_pruebas.md](docs/matriz_pruebas.md) (7 casos en vivo
   con su registro de ejecución) y [docs/evaluacion_enrutador.md](docs/evaluacion_enrutador.md).
 

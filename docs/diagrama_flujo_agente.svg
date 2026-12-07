@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100">
+<defs>
+  <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+  </marker>
+</defs>
+<rect width="800" height="1100" fill="#ffffff"/>
+<rect x="22" y="19" width="22" height="14" rx="4" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="1.3"/>
+<text x="52" y="30" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;">Entrada y respuesta</text>
+<rect x="22" y="41" width="22" height="14" rx="4" fill="#f3f0ff" stroke="#8b7fd6" stroke-width="1.3"/>
+<text x="52" y="52" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;">Llamada a Gemini</text>
+<rect x="22" y="63" width="22" height="14" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="52" y="74" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;">Código del agente</text>
+<rect x="22" y="85" width="22" height="14" rx="4" fill="#fff6db" stroke="#d4a72c" stroke-width="1.3"/>
+<text x="52" y="96" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;">Herramienta</text>
+<rect x="22" y="107" width="22" height="14" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+<text x="52" y="118" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;">Paso o salida</text>
+<rect x="230" y="16" width="340" height="54" rx="10" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="1.4"/>
+<text x="400.0" y="39.0" fill="#ffffff" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Persona · página Asistente</text>
+<text x="400.0" y="57.0" fill="#dbe7f5" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">React + Vite (:5173)</text>
+<path d="M400,70 L400,102" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="412" y="91" fill="#334155" text-anchor="start" style="font-family:Consolas, 'Courier New', monospace;font-size:12.5px;font-weight:400;">POST /api/agente  {mensaje, pendiente}</text>
+<rect x="220" y="104" width="360" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="400.0" y="127.0" fill="#1e3a5f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">API del agente · FastAPI (:8001)</text>
+<text x="400.0" y="145.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">valida el mensaje: de 1 a 1000 caracteres</text>
+<path d="M580,131 L628,131" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="604" y="124" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12.5px;font-weight:400;font-style:italic;">no</text>
+<rect x="630" y="108" width="150" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="705.0" y="127.0" fill="#334155" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:650;">422</text>
+<text x="705.0" y="145.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">sin gastar llamadas</text>
+<path d="M400,158 L400,210" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<rect x="16" y="174" width="768" height="238" rx="16" fill="#e8f1fb" stroke="#a7c7ea" stroke-width="1.4"/>
+<text x="32" y="197" fill="#1d4e89" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:15.5px;font-weight:700;">Patrón 7 · Router y especialistas</text>
+<rect x="210" y="212" width="380" height="56" rx="10" fill="#f3f0ff" stroke="#8b7fd6" stroke-width="1.4"/>
+<text x="400.0" y="236.0" fill="#3b2f8f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Router · identifica la intención</text>
+<text x="400.0" y="254.0" fill="#4c4685" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">Gemini 3.1 Flash-Lite → {intención, confianza}</text>
+<path d="M400,268 L400,288" fill="none" stroke="#64748b" stroke-width="1.6"/>
+<path d="M118,288 L682,288" fill="none" stroke="#64748b" stroke-width="1.6"/>
+<path d="M118,288 L118,316" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M306,288 L306,316" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M494,288 L494,316" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M682,288 L682,316" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="124" y="307" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e8f1fb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">aclarar o confianza &lt; 0,6</text>
+<text x="312" y="307" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e8f1fb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">identificar</text>
+<text x="500" y="307" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e8f1fb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">catalogo</text>
+<text x="676" y="307" fill="#475569" text-anchor="end" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e8f1fb" stroke-width="5" stroke-linejoin="round" paint-order="stroke">fuera_de_alcance</text>
+<rect x="30" y="318" width="176" height="78" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="118.0" y="344.0" fill="#1e3a5f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Aclarar</text>
+<text x="118.0" y="362.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">pide un pedazo</text>
+<text x="118.0" y="380.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">de la letra</text>
+<rect x="218" y="318" width="176" height="78" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="306.0" y="344.0" fill="#1e3a5f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Identificar</text>
+<text x="306.0" y="362.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">sigue en la cadena</text>
+<text x="306.0" y="380.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">del patrón 4</text>
+<rect x="406" y="318" width="176" height="78" rx="10" fill="#fff6db" stroke="#d4a72c" stroke-width="1.4"/>
+<text x="494.0" y="344.0" fill="#6b4e00" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Catálogo</text>
+<text x="494.0" y="362.0" fill="#6b5a2a" text-anchor="middle" style="font-family:Consolas, 'Courier New', monospace;font-size:13px;font-weight:400;">buscar_catalogo</text>
+<text x="494.0" y="380.0" fill="#6b5a2a" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">GET /api/catalogo</text>
+<rect x="594" y="318" width="176" height="78" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="682.0" y="344.0" fill="#1e3a5f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Fuera de alcance</text>
+<text x="682.0" y="362.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">respuesta fija,</text>
+<text x="682.0" y="380.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">sin herramientas</text>
+<rect x="16" y="426" width="768" height="498" rx="16" fill="#e9f6ec" stroke="#a6d7b3" stroke-width="1.4"/>
+<text x="32" y="450" fill="#1f6b3a" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:15.5px;font-weight:700;">Patrón 4 · Prompt chaining</text>
+<path d="M306,396 L306,460" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<rect x="84" y="462" width="444" height="56" rx="10" fill="#f3f0ff" stroke="#8b7fd6" stroke-width="1.4"/>
+<text x="306.0" y="486.0" fill="#3b2f8f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Eslabón 1 · separa el verso</text>
+<text x="306.0" y="504.0" fill="#4c4685" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">Gemini 3.1 Flash-Lite → {fragmento, pista_artista}</text>
+<rect x="84" y="540" width="444" height="56" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="306.0" y="564.0" fill="#1f2937" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Verificación en código</text>
+<text x="306.0" y="582.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">verso tal cual en el mensaje y al menos 3 palabras</text>
+<rect x="84" y="618" width="444" height="56" rx="10" fill="#fff6db" stroke="#d4a72c" stroke-width="1.4"/>
+<text x="306.0" y="642.0" fill="#6b4e00" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">identificar_cancion → POST /api/predict</text>
+<text x="306.0" y="660.0" fill="#6b5a2a" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">API Musiq (:8000) · Naive Bayes del primer parcial</text>
+<rect x="84" y="696" width="444" height="56" rx="10" fill="#f3f0ff" stroke="#8b7fd6" stroke-width="1.4"/>
+<text x="306.0" y="720.0" fill="#3b2f8f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Eslabón 2 · decide con el resultado real</text>
+<text x="306.0" y="738.0" fill="#4c4685" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">Gemini 3.8 Flash → {acción, título, artista, respuesta}</text>
+<rect x="84" y="774" width="444" height="56" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="306.0" y="798.0" fill="#1f2937" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Política en código</text>
+<text x="306.0" y="816.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">¿es candidata? ¿confianza alta o el artista coincide?</text>
+<rect x="84" y="852" width="444" height="56" rx="10" fill="#fff6db" stroke="#d4a72c" stroke-width="1.4"/>
+<text x="306.0" y="876.0" fill="#6b4e00" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">enlaces_para_escuchar</text>
+<text x="306.0" y="894.0" fill="#6b5a2a" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">URLs de búsqueda en YouTube y Spotify</text>
+<path d="M306,518 L306,540" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M306,596 L306,618" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="314" y="611" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">sí</text>
+<path d="M306,674 L306,696" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="314" y="689" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">resultado real</text>
+<path d="M306,752 L306,774" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M306,830 L306,852" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="314" y="845" fill="#475569" text-anchor="start" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">sí</text>
+<path d="M528,568 L566,568" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="547" y="561" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">no</text>
+<rect x="568" y="542" width="202" height="52" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="669.0" y="564.0" fill="#334155" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:650;">Pide más letra</text>
+<text x="669.0" y="582.0" fill="#475569" text-anchor="middle" style="font-family:Consolas, 'Courier New', monospace;font-size:13px;font-weight:400;">pedir_informacion</text>
+<path d="M528,646 L566,646" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="547" y="639" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">falla</text>
+<rect x="568" y="620" width="202" height="52" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="669.0" y="642.0" fill="#334155" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:650;">Error claro, sin adivinar</text>
+<text x="669.0" y="660.0" fill="#475569" text-anchor="middle" style="font-family:Consolas, 'Courier New', monospace;font-size:13px;font-weight:400;">error</text>
+<path d="M528,802 L566,802" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<text x="547" y="795" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:12px;font-weight:400;font-style:italic;" stroke="#e9f6ec" stroke-width="5" stroke-linejoin="round" paint-order="stroke">no</text>
+<rect x="568" y="776" width="202" height="52" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="669.0" y="798.0" fill="#334155" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14px;font-weight:650;">Pide otra línea</text>
+<text x="669.0" y="816.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">y muestra 3 candidatas</text>
+<path d="M306,908 L306,944" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<rect x="150" y="946" width="500" height="56" rx="10" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="1.4"/>
+<text x="400.0" y="970.0" fill="#ffffff" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Respuesta JSON con su traza</text>
+<text x="400.0" y="988.0" fill="#dbe7f5" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">tipo: cancion, pedir_informacion, catalogo, fuera_de_alcance o error</text>
+<path d="M400,1002 L400,1016" fill="none" stroke="#64748b" stroke-width="1.6"/>
+<path d="M200,1016 L600,1016" fill="none" stroke="#64748b" stroke-width="1.6"/>
+<path d="M200,1016 L200,1030" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<path d="M600,1016 L600,1030" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#punta)"/>
+<rect x="40" y="1032" width="320" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="200.0" y="1055.0" fill="#1e3a5f" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Página Asistente</text>
+<text x="200.0" y="1073.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">canción, enlaces y «Cómo lo decidió»</text>
+<rect x="440" y="1032" width="320" height="54" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="600.0" y="1055.0" fill="#1f2937" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:14.5px;font-weight:650;">Registro · agente.jsonl</text>
+<text x="600.0" y="1073.0" fill="#475569" text-anchor="middle" style="font-family:'Segoe UI', Arial, sans-serif;font-size:13px;font-weight:400;">ruta, llamadas, herramientas y errores</text>
+</svg>

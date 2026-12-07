@@ -32,6 +32,18 @@ web. El servicio original no cambió: el agente lo usa como herramienta y trabaj
 resultado real (`titulo`, `artista`, `probabilidad`, `confianza_baja` y las 5 candidatas). La
 frase de la letra que devuelve `/api/predict` no se le pasa a Gemini.
 
+![Figura 1. Flujo del agente: dónde actúa cada patrón](diagrama_flujo_agente.svg)
+
+*Figura 1. Flujo del agente desde la página Asistente hasta la respuesta: dónde actúa cada
+patrón.*
+
+![Figura 2. Recorrido de una solicitud de punta a punta](diagrama_recorrido_solicitud.svg)
+
+*Figura 2. Recorrido de una solicitud entre la web, el agente, Gemini y la API Musiq, con los
+tiempos reales del caso 1 de la matriz en vivo.*
+
+La misma lógica de la Figura 1, en texto (GitHub la dibuja):
+
 ```mermaid
 flowchart TD
     W[Página Asistente] -->|POST /api/agente| V{Validación<br/>1 a 1000 caracteres}
