@@ -22,5 +22,9 @@ export async function conversar(mensaje, pendiente) {
   const cuerpo = await respuesta.json().catch(() => null)
   if (respuesta.ok) return cuerpo
   if (respuesta.status === 422) throw new Error('Escribe un mensaje de hasta 1.000 caracteres.')
+  // Límite de mensajes del agente publicado: el servidor dice cuánto esperar.
+  if (respuesta.status === 429) {
+    throw new Error(cuerpo?.detail ?? 'Enviaste muchos mensajes seguidos. Espera un momento.')
+  }
   throw new Error('El asistente rechazó el pedido.')
 }

@@ -213,6 +213,8 @@ uvicorn agente.api:app --port 8001
 - Cada atención queda en `agente/registros/agente.jsonl` (no se sube a Git): ruta elegida,
   llamadas al modelo con tokens y milisegundos, herramientas con sus argumentos y resultados,
   verificaciones del código y errores.
+- Para cuidar la llave hay un tope de mensajes: `AGENTE_LIMITE_MINUTO` por persona (IP) y por
+  minuto, y `AGENTE_LIMITE_DIA` en total por día. Al pasarse responde 429 y la web lo avisa.
 
 Pruebas y evaluación:
 

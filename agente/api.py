@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from agente.agente import MAX_CARACTERES, Agente
 from agente.config import cargar_config
 from agente.herramientas import HERRAMIENTAS, ServicioMusiq
+from agente.limite import LimiteAlcanzado, LimitePedidos
 from agente.llm import ClienteGemini
 from agente.registro import Registro
 
@@ -25,6 +26,7 @@ modelo = ClienteGemini(
     config.gemini_api_key, config.modelo, config.modelo_rapido, config.timeout_llm
 )
 agente = Agente(modelo, servicio, Registro(config.ruta_registro), config.umbral_ruta)
+limite = LimitePedidos(config.limite_por_minuto, config.limite_por_dia)
 
 app = FastAPI(
     title="Musiq · Agente",
@@ -57,8 +59,22 @@ class Respuesta(BaseModel):
     traza: dict
 
 
-@app.post("/api/agente", response_model=Respuesta)
-def conversar(pedido: Pedido, authorization: Annotated[str | None, Header()] = None) -> dict:
+@app.post(
+    "/api/agente",
+    response_model=Respuesta,
+    responses={429: {"description": "Se pasó el límite de mensajes por minuto o por día."}},
+)
+def conversar(
+    pedido: Pedido, request: Request, authorization: Annotated[str | None, Header()] = None
+) -> dict:
+    # El tope se cuenta después de validar el mensaje (un 422 no gasta) y antes de Gemini.
+    ip = request.client.host if request.client else "desconocida"
+    try:
+        limite.registrar(ip)
+    except LimiteAlcanzado as e:
+        raise HTTPException(
+            status_code=429, detail=str(e), headers={"Retry-After": str(e.reintentar_en_s)}
+        ) from e
     # Si la persona inició sesión, la búsqueda queda en su historial como en el buscador.
     token = authorization.removeprefix("Bearer ").strip() if authorization else None
     return agente.atender(pedido.mensaje, pedido.pendiente, token)
@@ -72,4 +88,5 @@ def salud() -> dict:
         "llave_gemini": bool(config.gemini_api_key),
         "modelos": {"principal": config.modelo, "rapido": config.modelo_rapido},
         "herramientas": [h.nombre for h in HERRAMIENTAS],
+        "limites": limite.estado(),
     }

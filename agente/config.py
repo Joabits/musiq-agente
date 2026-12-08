@@ -27,6 +27,8 @@ class Config:
     timeout_llm: float
     ruta_registro: Path
     cors_origins: list[str]
+    limite_por_minuto: int
+    limite_por_dia: int
 
 
 def cargar_config() -> Config:
@@ -51,4 +53,7 @@ def cargar_config() -> Config:
             for origen in entorno.get("CORS_ORIGINS", "http://localhost:5173").split(",")
             if origen.strip()
         ],
+        # Topes de mensajes al agente (agente/limite.py): por IP y minuto, y en total por día.
+        limite_por_minuto=int(entorno.get("AGENTE_LIMITE_MINUTO", "10")),
+        limite_por_dia=int(entorno.get("AGENTE_LIMITE_DIA", "500")),
     )
