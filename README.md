@@ -30,6 +30,8 @@ responde con la canción y enlaces de búsqueda en YouTube y Spotify, o pide otr
   la matriz de pruebas.
 - **Pruebas y evidencias:** [docs/matriz_pruebas.md](docs/matriz_pruebas.md) (7 casos en vivo
   con su registro de ejecución) y [docs/evaluacion_enrutador.md](docs/evaluacion_enrutador.md).
+- **Todo en Docker:** un comando levanta la web, las dos APIs y la base en http://localhost
+  ([docs/docker.md](docs/docker.md)).
 
 ## Arquitectura
 
@@ -243,6 +245,19 @@ Se abre en http://localhost:5173. Usa la API en `http://localhost:8000` y el age
 
 La búsqueda por voz usa la Web Speech API del navegador: funciona en Chrome y Edge, con
 internet, y necesita permiso para usar el micrófono.
+
+## Todo en Docker
+
+Para presentar sin abrir cuatro terminales: web, API, agente y PostgreSQL en Docker, en
+http://localhost. Con Docker Desktop abierto, el modelo en `models/` y el `.env` lleno:
+
+```bash
+docker compose -f docker-compose.completo.yml up -d --build --wait
+```
+
+Ese comando hace falta la primera vez y después de cambiar código. Las demás veces basta el
+botón de inicio del proyecto **musiq** en Docker Desktop, que también lo detiene. Detalles,
+puertos y archivos: [docs/docker.md](docs/docker.md).
 
 ## Flujo de trabajo
 

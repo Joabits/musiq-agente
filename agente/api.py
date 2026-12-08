@@ -3,6 +3,8 @@
     uvicorn agente.api:app --port 8001
 
 Necesita la API del primer parcial levantada en PREDICCION_URL (por defecto el puerto 8000).
+Detrás de un proxy (Caddy en docker-compose.completo.yml) se levanta con --proxy-headers para que
+el límite de pedidos vea la IP de la persona y no la del proxy.
 """
 
 from __future__ import annotations

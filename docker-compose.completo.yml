@@ -1,0 +1,105 @@
+# Musiq completo en Docker, para correrlo y presentarlo en la PC: la web, la API de predicción,
+# el agente y PostgreSQL. Se abre en http://localhost.
+#
+#   docker compose -f docker-compose.completo.yml up -d --build --wait
+#
+# Ese comando hace falta la primera vez y después de cambiar código. Las demás veces basta el
+# botón de inicio del proyecto musiq en Docker Desktop, y si Musiq quedó corriendo vuelve a
+# arrancar solo al abrir Docker Desktop (restart: unless-stopped).
+#
+# Necesita el modelo en models/model.joblib y el .env lleno (claves de PostgreSQL, JWT_SECRET y
+# GEMINI_API_KEY). Guía: docs/docker.md
+#
+# El docker-compose.yml de siempre sigue siendo el de desarrollo: solo levanta PostgreSQL.
+
+name: musiq
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?falta POSTGRES_USER en el .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en el .env}
+      POSTGRES_DB: ${POSTGRES_DB:?falta POSTGRES_DB en el .env}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    # Sin puertos publicados: solo la API la alcanza, por la red interna. Así no choca con la
+    # base de desarrollo (puerto 5433).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el .env}
+      CORS_ORIGINS: http://localhost
+    volumes:
+      # El modelo se monta de solo lectura: no está en GitHub porque lleva fragmentos de letras.
+      - ./models:/app/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # Cargar el modelo (388 MB, unos 650 MB en RAM) tarda unos segundos.
+      start_period: 90s
+
+  agente:
+    build:
+      context: .
+      target: agente
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # La llave solo llega a este contenedor.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?falta GEMINI_API_KEY en el .env}
+      AGENTE_MODELO: ${AGENTE_MODELO:-gemini-3.8-flash}
+      AGENTE_MODELO_RAPIDO: ${AGENTE_MODELO_RAPIDO:-gemini-3.1-flash-lite}
+      PREDICCION_URL: http://api:8000
+      AGENTE_UMBRAL_RUTA: ${AGENTE_UMBRAL_RUTA:-0.6}
+      AGENTE_TIMEOUT_HERRAMIENTA: ${AGENTE_TIMEOUT_HERRAMIENTA:-8}
+      AGENTE_TIMEOUT_LLM: ${AGENTE_TIMEOUT_LLM:-15}
+      AGENTE_LIMITE_MINUTO: ${AGENTE_LIMITE_MINUTO:-10}
+      AGENTE_LIMITE_DIA: ${AGENTE_LIMITE_DIA:-500}
+      CORS_ORIGINS: http://localhost
+    volumes:
+      - registros_agente:/app/agente/registros
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/api/agente/salud')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+      - agente
+    ports:
+      # http://localhost cuenta como sitio seguro: el micrófono funciona sin HTTPS.
+      - "${PUERTO_WEB:-80}:80"
+
+volumes:
+  datos_postgres:
+  registros_agente:
